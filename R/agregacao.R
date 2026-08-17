@@ -305,7 +305,7 @@ coord_media_duas_etapas <- function(lon, lat, coord_desejada, percentil) {
 
   centroide <- matrix(c(mean(lon), mean(lat)), ncol = 2)
 
-  dists <- raster::pointDistance(centroide, pontos, lonlat = TRUE)
+  dists <- terra::distance(centroide, pontos, lonlat = TRUE)
 
   limite_distancia <- quantile(dists, probs = percentil)
 
@@ -330,7 +330,7 @@ distance_percentile <- function(lon_vec, lat_vec, percentile) {
   # get centroid
   centroid <- matrix(c(mean(lon_vec), mean(lat_vec)), ncol = 2)
 
-  dist_m <- raster::pointDistance(centroid, m, lonlat = T) |>
+  dist_m <- terra::distance(centroid, m, lonlat = T) |>
     quantile(percentile, names = FALSE) |>
     round(1)
 
@@ -350,7 +350,7 @@ desvio_duas_etapas <- function(lon, lat, percentil) {
 
   centroide <- matrix(c(mean(lon), mean(lat)), ncol = 2)
 
-  dists <- raster::pointDistance(centroide, pontos, lonlat = TRUE)
+  dists <- terra::distance(centroide, pontos, lonlat = TRUE)
 
   limite_distancia <- quantile(dists, probs = percentil)
 
@@ -362,7 +362,7 @@ desvio_duas_etapas <- function(lon, lat, percentil) {
   pontos_p95 <- matrix(c(lon_p95, lat_p95), ncol = 2)
   centroide_p95 <- matrix(c(mean(lon_p95), mean(lat_p95)), ncol = 2)
 
-  dists_p95 <- raster::pointDistance(centroide_p95, pontos_p95, lonlat = TRUE)
+  dists_p95 <- terra::distance(centroide_p95, pontos_p95, lonlat = TRUE)
   dists_p95 <- round(max(dists_p95), 1)
 
   return(dists_p95)
@@ -431,7 +431,7 @@ mean_coord_2step_numero <- function(
   points_centroid <- matrix(c(lon_aprox, lat_aprox), ncol = 2)
 
   # calcula distancias
-  dist_vec <- raster::pointDistance(points_centroid, points_matrix, lonlat = T)
+  dist_vec <- terra::distance(points_centroid, points_matrix, lonlat = T)
 
   # identifica pontos que estao dentro da distancia p95
   dist_threshol_p95 <- quantile(dist_vec, probs = percentile, names = FALSE)
@@ -481,7 +481,7 @@ distance_percentile_2step_numero <- function(
   points_centroid <- matrix(c(lon_aprox, lat_aprox), ncol = 2)
 
   # calcula as distancias
-  dist_vec <- raster::pointDistance(points_centroid, points_matrix, lonlat = T)
+  dist_vec <- terra::distance(points_centroid, points_matrix, lonlat = T)
 
   # identifica pontos que estao dentro da distancia p95
   dist_threshol_p95 <- quantile(dist_vec, probs = percentile, names = FALSE)
@@ -500,7 +500,7 @@ distance_percentile_2step_numero <- function(
   points_centroid_p95 <- matrix(c(lon_p95, lat_p95), ncol = 2)
 
   # calcula as distancias
-  dist_m <- raster::pointDistance(
+  dist_m <- terra::distance(
     points_centroid_p95,
     points_matrix_p95,
     lonlat = T
