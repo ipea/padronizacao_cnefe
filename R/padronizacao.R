@@ -141,7 +141,6 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
   cnefe[, code_state := NULL]
 
   cnefe[, municipio := enderecobr::padronizar_municipios(code_muni)]
-  cnefe[, code_muni := NULL]
 
   cnefe[, cep := enderecobr::padronizar_ceps(cep)]
 
@@ -166,6 +165,7 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
     cnefe,
     c(
       "estado",
+      "code_muni",
       "municipio",
       "localidade",
       "cep",
@@ -193,6 +193,7 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
 
   schema_cnefe <- arrow::schema(
     estado = arrow::string(),
+    code_muni = arrow::int32(),
     municipio = arrow::string(),
     localidade = arrow::string(),
     cep = arrow::string(),
@@ -209,7 +210,7 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
 
   cnefe_arrow <- arrow::as_arrow_table(cnefe, schema = schema_cnefe)
 
-  dir_dados <- file.path("./data/CNEFE/cnefe_padrao_geocodebr")
+  dir_dados <- file.path("./data/cnefe_padrao_geocodebr")
 
   dir_ano <- file.path(dir_dados, "2022", versao_dados, "microdados")
   if (!dir.exists(dir_ano)) {

@@ -144,6 +144,11 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
     cnefe_agregado[, lat := round(lat, 6)]
     cnefe_agregado[, lon := round(lon, 6)]
 
+    # sort rows
+    cnefe_agregado <- cnefe_agregado |>
+      dplyr::arrange(!!!syms(colunas_agregacao))
+
+
     # removendo indice do datatable e convertendo pra dataframe, para diminuir o
     # tamanho do objeto final e evitar problemas na leitura do parquet
 
@@ -153,7 +158,7 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
     schema_cnefe <- arrow::schema(
       estado = arrow::string(),
       municipio = arrow::string(),
-      # colocar coluna de código do município 666
+      code_muni = arrow::int32(),
       localidade = arrow::string(),
       cep = arrow::string(),
       numero = arrow::int32(),
@@ -191,15 +196,15 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
     # "estado", presente em todas as agregações
 
     nome_agregacao <- setdiff(colunas_agregacao, "estado")
+    nome_agregacao <- setdiff(nome_agregacao, "code_muni")
     nome_agregacao <- paste(nome_agregacao, collapse = "_")
 
     sigla_uf <- stringr::str_extract(arq_cnefe, "estado=[A-Z]{2}")
     sigla_uf <- sub("estado=", "", sigla_uf)
 
     dir_estado <- file.path(
-      "./data/CNEFE/cnefe_padrao_geocodebr/2022",
+      "./data/cnefe_agregados_particionados/2022",
       versao_dados,
-      "dados_agregados_particionados",
       nome_agregacao,
       glue::glue("estado={sigla_uf}")
     )
@@ -227,29 +232,29 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
 
 selecionar_colunas <- function(caso) {
   if (caso == 1) {
-    c("estado", "municipio", "logradouro", "numero", "cep", "localidade")
+    c("estado", "municipio", "code_muni", "logradouro", "numero", "cep", "localidade")
   } else if (caso == 2) {
-    c("estado", "municipio", "logradouro", "numero", "cep")
+    c("estado", "municipio", "code_muni", "logradouro", "numero", "cep")
   } else if (caso == 3) {
-    c("estado", "municipio", "logradouro", "numero", "localidade")
+    c("estado", "municipio", "code_muni", "logradouro", "numero", "localidade")
   } else if (caso == 4) {
-    c("estado", "municipio", "logradouro", "numero")
+    c("estado", "municipio", "code_muni", "logradouro", "numero")
   } else if (caso == 5) {
-    c("estado", "municipio", "logradouro", "cep", "localidade")
+    c("estado", "municipio", "code_muni", "logradouro", "cep", "localidade")
   } else if (caso == 6) {
-    c("estado", "municipio", "logradouro", "cep")
+    c("estado", "municipio", "code_muni", "logradouro", "cep")
   } else if (caso == 7) {
-    c("estado", "municipio", "logradouro", "localidade")
+    c("estado", "municipio", "code_muni", "logradouro", "localidade")
   } else if (caso == 8) {
-    c("estado", "municipio", "logradouro")
+    c("estado", "municipio", "code_muni", "logradouro")
   } else if (caso == 9) {
-    c("estado", "municipio", "cep", "localidade")
+    c("estado", "municipio", "code_muni", "cep", "localidade")
   } else if (caso == 10) {
-    c("estado", "municipio", "cep")
+    c("estado", "municipio", "code_muni", "cep")
   } else if (caso == 11) {
-    c("estado", "municipio", "localidade")
+    c("estado", "municipio", "code_muni", "localidade")
   } else if (caso == 12) {
-    c("estado", "municipio")
+    c("estado", "municipio", "code_muni")
   }
 }
 
