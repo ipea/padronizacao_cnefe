@@ -5,8 +5,8 @@ suppressPackageStartupMessages({
   library(mirai)
 })
 
-# ncores <- floor(.9 * parallelly::freeCores()[1])
-ncores <- 1
+ncores <- floor(.5 * parallelly::freeCores()[1])
+# ncores <- 1
 
 options(
   "piggyback.verbose" = TRUE,
@@ -69,7 +69,7 @@ list(
 
   tar_target(
     name = codigo_uf,
-    as.integer(enderecobr::codigos_estados$codigo_estado)[1:2],
+    as.integer(enderecobr::codigos_estados$codigo_estado)[1:3],
     deployment = "main"
   ),
 

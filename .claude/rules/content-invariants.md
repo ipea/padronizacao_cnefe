@@ -1,0 +1,62 @@
+---
+paths:
+  - "R/**/*.R"
+  - "_targets.R"
+---
+
+# Pipeline Invariants (INV-1 … INV-9)
+
+Numbered non-negotiable properties of this pipeline. Reviewers and audit agents cite them by
+number ("violates INV-4") when flagging issues. Breaking one is not a style problem — it produces
+silently wrong reference tables that `{geocodebr}` will ship to users.
+
+---
+
+**INV-1 — Cases, folders and schema stay in sync.**
+`selecionar_colunas()` defines 12 cases. The output folder name is derived as
+`setdiff(colunas_agregacao, c("estado", "code_muni"))` joined by `_`. Adding, removing or
+reordering a grouping column therefore renames a directory *and* changes the written schema.
+All three views — the function, the folder tree under
+`data/cnefe_agregados_particionados/2022/<versao_dados>/`, and the table in `CLAUDE.md` — must be
+updated together.
+
+**INV-2 — Every `format = "file"` target returns the paths it wrote.**
+`targets` invalidates on the returned path's hash. A target function that returns data, `NULL`,
+or a path it did not actually write breaks invalidation without erroring.
+
+**INV-3 — Paths are relative to the repo root.**
+`./data/...`, `./data_raw/...`. No absolute path, no drive letter, no `~`. The pipeline runs on
+`crew` workers whose working directory is the project root.
+
+**INV-4 — Coordinates are rounded to 6 decimal places before write, and only then.**
+Rounding earlier changes the trimming and dispersion computations; not rounding at all inflates
+parquet size for ~0.1 m of false precision.
+
+**INV-5 — `desvio_metros` always carries the +6 m GPS floor.**
+The CNEFE field GPS has a minimum error of ~5.8 m. A dispersion reported without it understates
+uncertainty for single-point and tightly-clustered groups.
+
+**INV-6 — The trimming percentile is 0.95 and is applied in two stages.**
+`coord_media_duas_etapas()` averages the points within the 95th distance percentile of the raw
+centroid; `desvio_duas_etapas()` re-centroids on that trimmed set before measuring the radius.
+Collapsing the two stages into one changes every published coordinate.
+
+**INV-7 — `cod_setor` is `NA` when a group spans more than one census tract.**
+`agregar_setor()` returns `NA_real_` on ties by design — an aggregated address that straddles
+tracts has no single tract. Do not substitute a mode, a first value, or the largest tract.
+
+**INV-8 — CRS is EPSG:4674 (SIRGAS 2000) throughout.**
+Any `sf`/`terra`/`duckspatial` step that reprojects must reproject back before coordinates are
+written. Distances are computed with `lonlat = TRUE`, never on projected metres.
+
+**INV-9 — The coordinate-quality filter is applied before aggregation.**
+Keep `nv_geo_coord <= 4`, plus levels 5–6 only where the tract area is ≤ 0.1 km². Applying it
+after aggregation would let imprecise points pull the group mean.
+
+---
+
+## Cross-references
+
+- [`CLAUDE.md`](../../CLAUDE.md) — the 12-case table, the output schema, and the domain constants.
+- [`verification-protocol.md`](verification-protocol.md) — how to check these after a change.
+- [`r-code-conventions.md`](r-code-conventions.md) — the coding standards these sit on top of.

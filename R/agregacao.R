@@ -118,7 +118,7 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
         lat = coord_media_duas_etapas(lon, lat, "lat", 0.95),
         desvio_metros = desvio_duas_etapas(lon, lat, 0.95),
         cod_setor = agregar_setor(cod_setor),
-        n_setor = uniqueN(cod_setor) # Equivalent to dplyr::n_distinct(cod_setor)
+        n_setor = data.table::uniqueN(cod_setor) # Equivalent to dplyr::n_distinct(cod_setor)
       ),
       by = colunas_agregacao
     ]

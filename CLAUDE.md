@@ -1,0 +1,201 @@
+# CLAUDE.md — padronizacao_cnefe
+
+**Project:** Standardisation and re-aggregation of the Brazilian address cadaster (CNEFE 2022)
+**Institution:** IPEA — `ipeaGIT/padronizacao_cnefe`
+**Purpose:** produce the parquet reference tables that [`{geocodebr}`](https://github.com/ipeaGIT/geocodebr) uses to geocode Brazilian addresses.
+**Branch:** main
+
+---
+
+## Core Principles
+
+- **Plan first** — enter plan mode before non-trivial tasks; save plans to `quality_reports/plans/`
+- **Verify after** — every task ends with `tar_validate()` and, when outputs changed, a read-back of one written parquet
+- **Minimum intervention** — change only what the request requires; no opportunistic refactors
+- **`_targets.R` is the pipeline's source of truth** — the DAG defines what runs and in what order
+- **Never run a full `tar_make()` unprompted** — it reads internal IPEA data and rewrites `data/`
+- **[LEARN] tags** — when corrected, append `[LEARN:category] wrong → right` to [MEMORY.md](MEMORY.md)
+
+Cross-session context lives in [MEMORY.md](MEMORY.md); plans, specs and session logs in [quality_reports/](quality_reports/).
+
+---
+
+## Folder Structure
+
+```
+padronizacao_cnefe/
+├── CLAUDE.md              # This file
+├── MEMORY.md              # Cross-session [LEARN] entries
+├── .claude/               # Rules, skills, agents, hooks, settings
+├── _targets.R             # Pipeline definition (the DAG)
+├── _targets/              # targets metadata + object store
+├── R/                     # All pipeline code (sourced by tar_source("./R"))
+├── data_raw/              # Small committed inputs (tracts_info.rds)
+├── data/                  # Pipeline outputs — gitignored
+├── figures/               # DAG screenshots for the README
+├── renv/ + renv.lock      # Dependency management
+├── quality_reports/       # Plans, specs, session logs, merge reports
+└── templates/             # Session log, quality report, spec templates
+```
+
+`data/` holds four output trees: `cnefe_padrao_geocodebr/` (standardised microdata),
+`relacao_endereco_setor/` (address → census tract), `cnefe_agregados_particionados/` (per-UF
+aggregates), `cnefe_final_agregado_geocodebr/` (national tables). All partitioned by
+`2022/<versao_dados>/`.
+
+---
+
+## The Pipeline
+
+Defined in `_targets.R`, code in `R/`. Every target uses `format = "file"` and its function
+**returns the path(s) it wrote**.
+
+| Target | Function (file) | Branching | Writes |
+|---|---|---|---|
+| `versao_dados` | literal (`"v0.5.0"`) | — | — |
+| `codigo_uf` | `enderecobr::codigos_estados` | — | — |
+| `census_tracts_2022` | `download_census_tracts()` (`R/download_census_tracts.R`) | — | `data/census_tracts_2022.parquet` |
+| `identificacao_setor` | `identificar_setores()` (`R/identificacao_setor.R`) | `map(codigo_uf)` | `data/relacao_endereco_setor/` |
+| `padronizacao` | `padronizar_cnefe()` (`R/padronizacao.R`) | `map(codigo_uf)` | `data/cnefe_padrao_geocodebr/` |
+| `agregacao` | `agregar_cnefe()` (`R/agregacao.R`) | `map(padronizacao, identificacao_setor)` | `data/cnefe_agregados_particionados/` |
+| `uniao_agregados` | `unir_cnefe_agregado()` (`R/uniao_agregados.R`) | — | `data/cnefe_final_agregado_geocodebr/` |
+| `upload` | `upload_arquivos()` (`R/upload.R`) | — | GitHub release — **currently commented out** |
+
+**Current state:** `codigo_uf` is subset to `[1:10]` (`_targets.R:72`) — a development subset, not
+the full 27 UFs. `ncores <- 1` (`_targets.R:9`). Both are deliberate; confirm before changing.
+
+**Reproducibility caveat:** `padronizar_cnefe()` reads CNEFE through `{ipeadatalake}`, available
+only inside the IPEA network. The pipeline is not runnable end-to-end outside IPEA.
+
+---
+
+## Commands
+
+```r
+# Validate the DAG without running anything (the default verification step)
+Rscript -e "targets::tar_validate()"
+
+# What would a re-run invalidate?
+Rscript -e "targets::tar_outdated()"
+
+# Inspect errors from the last run
+Rscript -e "targets::tar_meta(fields = error, complete_only = TRUE)"
+
+# Visualise the DAG
+Rscript -e "source('_targets.R'); targets::tar_visnetwork(targets_only = TRUE)"
+
+# Read one branch's output for inspection
+Rscript -e "targets::tar_read(agregacao, branches = 1)"
+
+# Dependencies
+Rscript -e "renv::restore()"    # install
+Rscript -e "renv::snapshot()"   # record
+```
+
+**Running the pipeline** (`targets::tar_make()`, optionally `tar_make(names = ...)`) requires
+explicit approval each time — it is long-running, IPEA-network-bound, and overwrites `data/`.
+
+---
+
+## The 12 Aggregation Cases
+
+`selecionar_colunas()` (`R/agregacao.R:233`) defines 12 grouping combinations. The output folder
+name is the grouping columns minus `estado` and `code_muni`, joined by `_` — so the table below,
+the function, and the directories under `data/cnefe_agregados_particionados/2022/<versao>/` must
+always agree (INV-1 in [`.claude/rules/content-invariants.md`](.claude/rules/content-invariants.md)).
+
+All 12 cases include `estado`, `municipio`, `code_muni`. The extra columns:
+
+| Caso | + logradouro | + numero | + cep | + localidade | Output folder |
+|---|---|---|---|---|---|
+| 1 | ✓ | ✓ | ✓ | ✓ | `municipio_logradouro_numero_cep_localidade` |
+| 2 | ✓ | ✓ | ✓ | | `municipio_logradouro_numero_cep` |
+| 3 | ✓ | ✓ | | ✓ | `municipio_logradouro_numero_localidade` |
+| 4 | ✓ | ✓ | | | `municipio_logradouro_numero` |
+| 5 | ✓ | | ✓ | ✓ | `municipio_logradouro_cep_localidade` |
+| 6 | ✓ | | ✓ | | `municipio_logradouro_cep` |
+| 7 | ✓ | | | ✓ | `municipio_logradouro_localidade` |
+| 8 | ✓ | | | | `municipio_logradouro` |
+| 9 | | | ✓ | ✓ | `municipio_cep_localidade` |
+| 10 | | | ✓ | | `municipio_cep` |
+| 11 | | | | ✓ | `municipio_localidade` |
+| 12 | | | | | `municipio` |
+
+**Case-dependent filtering** (`R/agregacao.R:89–109`):
+
+- **Casos 1–4** (`numero` is identifying): drop rows where `is.na(numero)` — two unnumbered
+  addresses on the same street are not necessarily the same address.
+- **Casos 1–8** (`logradouro` is identifying): drop `SEM DENOMINACAO`, `PROJETADA`/`PROJETADO`
+  and `PARTICULAR` street names — these are not unique within a município/bairro.
+
+---
+
+## Output Parquet Schema
+
+`schema_cnefe` (`R/agregacao.R:158`). Each case writes the subset of these columns matching its
+grouping, ordered `colunas_agregacao, endereco_completo, n_casos, lon, lat, desvio_metros,
+cod_setor, n_setor`.
+
+| Column | Arrow type | Notes |
+|---|---|---|
+| `estado` | `string` | UF abbreviation; also the partition key (`estado=RJ`) |
+| `municipio` | `string` | |
+| `code_muni` | `int32` | IBGE code; excluded from the folder name |
+| `localidade` | `string` | ≈ neighbourhood |
+| `cep` | `string` | keep as string — leading zeros |
+| `numero` | `int32` | |
+| `logradouro` | `large_utf8` | |
+| `endereco_completo` | `large_utf8` | built by `adicionar_coluna_de_endereco()` |
+| `n_casos` | `int32` | `.N` — points aggregated |
+| `lon`, `lat` | `float` | rounded to **6 decimal places** before write |
+| `desvio_metros` | `float` | spatial dispersion **+ 6 m** |
+| `cod_setor` | `int64` | `NA` when the group spans more than one tract (`agregar_setor()`) |
+| `n_setor` | `int16` | distinct tracts in the group |
+
+Written with `compression = "zstd"`, `compression_level = 22`.
+
+---
+
+## Domain Constants (do not change silently)
+
+| Constant | Value | Where | Rationale |
+|---|---|---|---|
+| Coordinate-quality filter | keep `nv_geo_coord <= 4`, or levels 5–6 when `area_km2 <= 0.1` | `agregacao.R:67` | levels 5 (locality) and 6 (tract) are only precise enough in tracts ≤ 0.1 km² (≈ one h3 res-9 cell) |
+| Trimming percentile | `0.95` | `agregacao.R:117–119` | discard the 5 % of points farthest from the centroid |
+| GPS floor | `+6` m | `agregacao.R:130` | minimum CNEFE field-GPS error ([IBGE](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102063.pdf)) |
+| Coordinate precision | 6 dp | `agregacao.R:144–145` | ≈ 0.1 m |
+| CRS | EPSG:4674 (SIRGAS 2000) | throughout | |
+| Tract on ties | `NA_real_` | `agregar_setor()` | a group spanning several tracts has no single tract |
+
+**Two-stage coordinate logic.** `coord_media_duas_etapas()` returns the mean of the coordinates
+within the 95th distance percentile of the raw centroid. `desvio_duas_etapas()` re-centroids on
+that trimmed set and returns the maximum distance to it — the radius covering the retained points.
+`R/agregacao.R` also carries unused variants (`mean_coord_2step_numero()`,
+`distance_percentile_2step_numero()`, `get_aprox_coord()`) that interpolate linearly on `numero`;
+they are not wired into `agregar_cnefe()`.
+
+---
+
+## Stack & Environment
+
+`targets` + `crew`/`mirai` orchestration; `data.table` for in-memory aggregation; `arrow` for
+parquet I/O; `duckdb`/`duckplyr`/`duckspatial` for out-of-core queries; `sf`/`terra`/`sfheaders`/
+`lwgeom` for geometry; `geobr` for census tracts; `enderecobr` for the address standard;
+`ipeadatalake` for CNEFE input (IPEA-internal); `piggyback` for releases.
+
+**This machine:** Windows Server 2022, R 4.6.0 (`Rscript` on PATH), Git Bash, quarto.
+**No Python of any kind is installed** — no hook, script or skill may depend on it.
+
+---
+
+## Conventions
+
+Full rules in [`.claude/rules/`](.claude/rules/). The ones that bite most often:
+
+- Paths are **always relative** to the repo root (`./data/...`) — never absolute, never `L:/...`
+- `data.table::setDTthreads(1)` inside target functions — `crew` already parallelises across branches
+- Target functions **return the file paths they wrote** (required by `format = "file"`)
+- `TRUE`/`FALSE`, never `T`/`F`; explicit `na.rm=` on `mean`/`sum`/`quantile`
+- Never `==` on doubles
+- Progress via `cli::cli_progress_step()`, not `print()`/`cat()`
+- Portuguese domain names (`padronizacao`, `agregacao`, `desvio_metros`) stay verbatim — do not anglicise
