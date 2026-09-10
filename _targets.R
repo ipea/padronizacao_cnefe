@@ -5,7 +5,10 @@ suppressPackageStartupMessages({
   library(mirai)
 })
 
-ncores <- floor(.5 * parallelly::freeCores()[1])
+# numero fixo de workers. freeCores() depende da carga da maquina no momento em que
+# _targets.R eh lido, entao o mesmo pipeline roda com um controller diferente a cada
+# execucao -- inclusive com 0 ou 1 worker quando a maquina esta ocupada.
+ncores <- 6L
 # ncores <- 1
 
 options(
@@ -20,7 +23,12 @@ tar_option_set(
   memory = "transient",
   garbage_collection = TRUE,
   controller = crew_controller_local(
-    workers = ncores
+    workers = ncores,
+    # a biblioteca do renv fica em L: (rede) e carregar os ~20 pacotes do worker leva
+    # ~35s com a maquina ociosa -- acima do default de 30s. Com 30s o crew declara todo
+    # worker como "crashed" antes de ele conseguir conectar no dispatcher, relanca outro,
+    # e nunca mata o orfao: 500+ processos Rscript presos e o pipeline travado.
+    seconds_launch = 300
     #,options_local = crew_options_local(log_directory = "./logs/crew_workers")
   ),
   storage = "worker" ,
@@ -69,7 +77,7 @@ list(
 
   tar_target(
     name = codigo_uf,
-    as.integer(enderecobr::codigos_estados$codigo_estado)[1:3],
+    as.integer(enderecobr::codigos_estados$codigo_estado)[1:5],
     deployment = "main"
   ),
 

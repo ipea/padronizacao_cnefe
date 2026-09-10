@@ -4,7 +4,8 @@
 identificar_setores <- function(codigo_uf, census_tracts_2022) {
 
   # crosswalk de codigo entre setores de 2010 e 2022
-  cross_walk <- readRDS("./data_raw/tracts_info.rds")|>
+  # disponivel em https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/Historico_formacao_Setores_Censitarios_2010_2022.xlsx
+  cross_walk <- readRDS("./data_raw/tracts_info.rds") |>
     dplyr::select(code_tract_2022, code_tract_2010) |>
     dplyr::mutate(code_state = substring(code_tract_2022, 1, 2) |> as.numeric()) |>
     dplyr::filter(code_state == codigo_uf) |>
@@ -12,12 +13,11 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
     unique()
 
 
-  # detecta casos onde um setor de 2010 virou dois setores de 2022
+  # detecta casos onde um setor de 2010 virou dois setores de 2022  
   cross_walk <- cross_walk |>
       dplyr::group_by(code_tract_2010) |>
       dplyr::mutate(
-        one_to_n = dplyr::n_distinct(code_tract_2022),
-        all_tracts_22 = paste(code_tract_2022, collapse=", " )
+        one_to_n = dplyr::n_distinct(code_tract_2022)
         ) |>
     dplyr::ungroup()
 
@@ -43,18 +43,20 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
     dplyr::mutate(code_sector = as.numeric(code_sector))
 
   # determina casos possiveis de correspendencia entre 2010 e 2022
+setores_22 <- unique(cross_walk$code_tract_2022)
+setores_10 <- unique(cross_walk$code_tract_2010)
+  
+  # apenas in_22 é usado adiante. in_10 e os quatro indicadores derivados
+  # alimentavam somente o diagnóstico comentado logo abaixo; para reproduzi-lo,
+  # recoloque:
+  #   in_10  = code_sector %in% setores_10
+  #   only10 = in_10 & !in_22 ; only22 = !in_10 & in_22
+  #   both   = in_10 &  in_22 ; none   = !in_10 & !in_22
+  #   temp_total <- nrow(cnefe)
   cnefe <- cnefe |>
-    dplyr::mutate(in_22 = code_sector %in% unique(cross_walk$code_tract_2022),
-                  in_10 = code_sector %in% unique(cross_walk$code_tract_2010)
-                ) |>
-    dplyr::mutate(only10 = in_10==T & in_22==F,
-                  only22 = in_10==F & in_22==T,
-                  both = in_10==T & in_22==T,
-                  none = in_10==F & in_22==F
-                ) |>
+    dplyr::mutate(in_22 = code_sector %in% setores_22) |>
     dplyr::compute()
 
-  temp_total <- nrow(cnefe)
   # cnefe |>
   #   dplyr::summarize(
   #     dplyr::across(
@@ -104,7 +106,7 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
     # fica apenas com casos de 1 pra 1
     cross_walk_one2one <- cross_walk |>
       dplyr::filter(one_to_n == 1) |>
-      dplyr::select(-one_to_n, -all_tracts_22)
+      dplyr::select(-one_to_n)
 
     # join quando tabela do cnefe tinha um setor com codigo de 2010
     temp_cross <- dplyr::left_join(
@@ -171,7 +173,7 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
     # fica apenas com casos de 1 pra 1
     cross_walk_one2many <- cross_walk |>
       dplyr::filter(one_to_n > 1) |>
-      dplyr::select(-one_to_n, -all_tracts_22)
+      dplyr::select(-one_to_n)
 
     # pontos do cnefe ainda sem setor, e cujo setor de 2010 virou mais de um setor em 22
     cnefe_one2many <- cnefe_ainda_sem_setor |>
@@ -308,11 +310,7 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
 
   # isso deveria ser igual
   # checar camila
-  all_code_addresses <- cnefe |> dplyr::pull(code_address) |> unique()
-  # 1567683 uf 13
-
   if (isFALSE(nrow(cnefe_setores_corrigidos) == nrow(cnefe))) {
-    length(unique(cnefe_setores_corrigidos$code_address)) == length(unique(cnefe$code_address))
     stop("erro: ainda tem ponto cnefe sem setor ao final")
     }
 

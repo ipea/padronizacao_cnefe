@@ -66,6 +66,30 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
 
   cnefe <- cnefe[nv_geo_coord <= 4 | (nv_geo_coord %in% 5:6 & area_km2 <= 0.1)]
 
+  # os filtros por caso dependem apenas de colunas do cnefe base, que não mudam
+  # dentro do loop. calculamos as máscaras uma única vez aqui e as reutilizamos
+  # nos 12 casos, em vez de repetir os mesmos grepl a cada iteração
+
+  # para os casos de 1 a 4, o número é uma informação relevante. não queremos,
+  # portanto, considerar endereços sem número, visto que não é garantido, por
+  # exemplo, que dois endereços sem número no mesmo logradouro com mesmo cep e
+  # bairro sejam de fato o mesmo endereço. podem ser, por exemplo, dois
+  # endereços em extremos opostos da rua, mas igualmente sem número. logo,
+  # nesses casos, removemos endereços sem número
+
+  ok_numero <- !is.na(cnefe$numero)
+
+  # de forma similar, para os casos de 1 a 8 o logradouro é uma informação
+  # relevante. o CNEFE usa o nome "SEM DENOMINACAO" para identificar
+  # logradouros sem um nome explícito. no entanto, podem existir vários
+  # logradouros sem denominação em um mesmo município/bairro, então precisamos
+  # removê-los quando o logradouro é uma variável de identificação relevante
+
+  ok_logradouro <-
+    !grepl("SEM DENOMINACAO", cnefe$nome_logradouro, fixed = TRUE) &
+    !grepl("PROJETAD(A|O)", cnefe$nome_logradouro, perl = TRUE) &
+    !grepl("PARTICULAR", cnefe$nome_logradouro, fixed = TRUE)
+
   # temos 12 possíveis casos de agregação. para cada um desses casos,
   # selecionamos as colunas que devem ser usadas e calculamos a média das
   # coordenadas usando essas colunas como grupos
@@ -79,47 +103,34 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
 
     cnefe_filtrado <- data.table::copy(cnefe)
 
-    # para os casos de 1 a 4, o número é uma informação relevante. não queremos,
-    # portanto, considerar endereços sem número, visto que não é garantido, por
-    # exemplo, que dois endereços sem número no mesmo logradouro com mesmo cep e
-    # bairro sejam de fato o mesmo endereço. podem ser, por exemplo, dois
-    # endereços em extremos opostos da rua, mas igualmente sem número. logo,
-    # nesses casos, removemos endereços sem número
+    # aplica as máscaras calculadas antes do loop (ver os comentários acima que
+    # justificam cada uma): casos 1-4 exigem número, casos 1-8 exigem um
+    # logradouro identificável
 
     if (caso <= 4) {
-      cnefe_filtrado <- cnefe_filtrado[!is.na(numero)]
-    }
-
-    # de forma similar, para os casos de 1 a 8 o logradouro é uma informação
-    # relevante. o CNEFE usa o nome "SEM DENOMINACAO" para identificar
-    # logradouros sem um nome explícito. no entanto, podem existir vários
-    # logradouros sem denominação em um mesmo município/bairro, então precisamos
-    # removê-los quando o logradouro é uma variável de identificação relevante
-
-    if (caso <= 8) {
-      cnefe_filtrado <- cnefe_filtrado[
-        !grepl("SEM DENOMINACAO", nome_logradouro, fixed = TRUE)
-      ]
-      cnefe_filtrado <- cnefe_filtrado[
-        !grepl("PROJETAD(A|O)", nome_logradouro, perl = TRUE)
-      ]
-      cnefe_filtrado <- cnefe_filtrado[
-        !grepl("PARTICULAR", nome_logradouro, fixed = TRUE)
-      ]
+      cnefe_filtrado <- cnefe_filtrado[ok_numero & ok_logradouro]
+    } else if (caso <= 8) {
+      cnefe_filtrado <- cnefe_filtrado[ok_logradouro]
     }
 
     # agora fazemos a agregacao, de fato, usando as colunas selecionadas
     # anteriormente como grupos
 
     cnefe_agregado <- cnefe_filtrado[,
-      .(
-        n_casos = .N,
-        lon = coord_media_duas_etapas(lon, lat, "lon", 0.95),
-        lat = coord_media_duas_etapas(lon, lat, "lat", 0.95),
-        desvio_metros = desvio_duas_etapas(lon, lat, 0.95),
-        cod_setor = agregar_setor(cod_setor),
-        n_setor = data.table::uniqueN(cod_setor) # Equivalent to dplyr::n_distinct(cod_setor)
-      ),
+      {
+        resumo <- resumo_espacial_duas_etapas(lon, lat, 0.95)
+        setores_grupo <- unique(cod_setor)
+        n_setores_grupo <- length(setores_grupo)
+        .(
+          n_casos = .N,
+          lon = resumo$lon,
+          lat = resumo$lat,
+          desvio_metros = resumo$desvio,
+          # NA quando o grupo abrange mais de um setor censitário (INV-7)
+          cod_setor = if (n_setores_grupo == 1L) setores_grupo else NA_real_,
+          n_setor = n_setores_grupo
+        )
+      },
       by = colunas_agregacao
     ]
 
@@ -299,6 +310,44 @@ adicionar_coluna_de_endereco <- function(cnefe_agregado, colunas_agregacao) {
 
 
 # coordenada media -------------------------------------------------------------
+
+# resumo espacial em duas etapas (INV-6), calculando as distâncias uma única vez.
+# equivale a coord_media_duas_etapas(lon, lat, "lon") + (..., "lat") +
+# desvio_duas_etapas(), que juntas repetiam 4x a mesma chamada geodésica e 3x o
+# mesmo quantile sobre exatamente os mesmos pontos. as três funções continuam
+# abaixo por serem a descrição legível das duas etapas.
+resumo_espacial_duas_etapas <- function(lon, lat, percentil) {
+  # grupo de um único ponto: dispersão zero, sem precisar calcular distância
+  if (length(lon) == 1L) {
+    return(list(lon = lon, lat = lat, desvio = 0))
+  }
+
+  pontos <- matrix(c(lon, lat), ncol = 2)
+  centroide <- matrix(c(mean(lon), mean(lat)), ncol = 2)
+
+  # 1a etapa: pontos dentro do percentil de distância ao centroide bruto
+  dists <- terra::distance(centroide, pontos, lonlat = TRUE)
+  esta_dentro_do_limite <- dists <= quantile(dists, probs = percentil, names = FALSE)
+
+  lon_p95 <- lon[esta_dentro_do_limite]
+  lat_p95 <- lat[esta_dentro_do_limite]
+
+  media_lon <- mean(lon_p95)
+  media_lat <- mean(lat_p95)
+
+  # 2a etapa: re-centroide no conjunto aparado e raio que cobre os pontos retidos
+  dists_p95 <- terra::distance(
+    matrix(c(media_lon, media_lat), ncol = 2),
+    matrix(c(lon_p95, lat_p95), ncol = 2),
+    lonlat = TRUE
+  )
+
+  return(list(
+    lon = media_lon,
+    lat = media_lat,
+    desvio = round(max(dists_p95), 1)
+  ))
+}
 
 # df <- cnefe_filtrado[municipio == "PORTO VELHO" & logradouro == "AVENIDA PREFEITO CHIQUILITO ERSE" & numero == 5064 & cep == "76820-370" & localidade == "NOVA ESPERANCA"]
 # lon <- df$lon
@@ -519,16 +568,6 @@ distance_percentile_2step_numero <- function(
 
 
 # seleciona setor censitario ---------------------------------------------------
-
-agregar_setor <- function(cod_setor) {
-  vetor_setores <- unique(cod_setor)
-
-  if (length(vetor_setores) == 1) {
-    return(vetor_setores)
-  }
-
-  return(NA_real_)
-}
 
 get_N_census_tracts <- function(code_tract_vec) {
   # code_tract_vec <- cnefe_filtrado$code_tract
