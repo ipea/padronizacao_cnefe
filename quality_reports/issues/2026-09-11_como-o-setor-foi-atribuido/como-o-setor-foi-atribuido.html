@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Como o setor censitário foi atribuído a cada endereço do CNEFE</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="como-o-setor-foi-atribuido_files/libs/clipboard/clipboard.min.js"></script>
+<script src="como-o-setor-foi-atribuido_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="como-o-setor-foi-atribuido_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="como-o-setor-foi-atribuido_files/libs/quarto-html/popper.min.js"></script>
+<script src="como-o-setor-foi-atribuido_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="como-o-setor-foi-atribuido_files/libs/quarto-html/anchor.min.js"></script>
+<link href="como-o-setor-foi-atribuido_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="como-o-setor-foi-atribuido_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="como-o-setor-foi-atribuido_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="como-o-setor-foi-atribuido_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="como-o-setor-foi-atribuido_files/libs/bootstrap/bootstrap-62e2d20df198e8a01bb734742f2e28cf.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul class="collapse">
+  <li><a href="#a-pergunta" id="toc-a-pergunta" class="nav-link active" data-scroll-target="#a-pergunta">A pergunta</a></li>
+  <li><a href="#a-medição" id="toc-a-medição" class="nav-link" data-scroll-target="#a-medição">A medição</a></li>
+  <li><a href="#resumo" id="toc-resumo" class="nav-link" data-scroll-target="#resumo">Resumo</a></li>
+  <li><a href="#nem-toda-atribuição-sobrevive" id="toc-nem-toda-atribuição-sobrevive" class="nav-link" data-scroll-target="#nem-toda-atribuição-sobrevive">Nem toda atribuição sobrevive</a></li>
+  <li><a href="#por-uf" id="toc-por-uf" class="nav-link" data-scroll-target="#por-uf">Por UF</a></li>
+  <li><a href="#distribuição" id="toc-distribuição" class="nav-link" data-scroll-target="#distribuição">Distribuição</a></li>
+  <li><a href="#como-reproduzir" id="toc-como-reproduzir" class="nav-link" data-scroll-target="#como-reproduzir">Como reproduzir</a></li>
+  <li><a href="#limitações" id="toc-limitações" class="nav-link" data-scroll-target="#limitações">Limitações</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="como-o-setor-foi-atribuido.md"><i class="bi bi-file-code"></i>Github (GFM)</a></li></ul></div></nav>
+</div>
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Como o setor censitário foi atribuído a cada endereço do CNEFE</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Este documento <strong>é</strong> a análise: o código que produz os números roda no render, e não há tabela copiada à mão. Companheiro de <a href="../2026-09-10_pontos-fora-do-setor/pontos-fora-do-setor.md"><code>pontos-fora-do-setor</code></a>, que mede a <em>qualidade</em> da atribuição; aqui medimos a <em>origem</em> dela.</p>
+<section id="a-pergunta" class="level2">
+<h2 class="anchored" data-anchor-id="a-pergunta">A pergunta</h2>
+<p><code>identificar_setores()</code> tenta cinco caminhos sucessivos para descobrir a que setor censitário de 2022 pertence cada endereço do CNEFE. Cada endereço é resolvido pelo <strong>primeiro</strong> caminho que funciona, e o caminho usado fica registrado na coluna <code>step</code>. A pergunta deste relatório é simples: <strong>quantos endereços cada caminho resolveu?</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><code>step</code></th>
+<th>o que é</th>
+<th>natureza</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>o código de setor que o CNEFE já traz <strong>é</strong> um código válido de 2022</td>
+<td>tabular</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>o código do CNEFE é de 2010 e o crosswalk oficial leva a <strong>um único</strong> setor de 2022</td>
+<td>tabular</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>o código de 2010 virou <strong>vários</strong> setores de 2022; escolhe-se o mais próximo</td>
+<td>geométrica</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>join espacial: o ponto cai <strong>dentro</strong> de um polígono de 2022</td>
+<td>geométrica</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>o ponto não cai em polígono nenhum; pega-se o setor mais próximo no município</td>
+<td>geométrica</td>
+</tr>
+</tbody>
+</table>
+<p>Os dois primeiros confiam no que o CNEFE declara; os três últimos recuperam o setor a partir da geometria. A proporção entre esses dois blocos é a medida de quanto o pipeline depende da informação declarada.</p>
+</section>
+<section id="a-medição" class="level2">
+<h2 class="anchored" data-anchor-id="a-medição">A medição</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>todas <span class="ot">&lt;-</span> enderecobr<span class="sc">::</span>codigos_estados</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>todas<span class="sc">$</span>sigla <span class="ot">&lt;-</span> enderecobr<span class="sc">::</span><span class="fu">padronizar_estados</span>(todas<span class="sc">$</span>codigo_estado, <span class="at">formato =</span> <span class="st">"sigla"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>todas<span class="sc">$</span>codigo_estado <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(todas<span class="sc">$</span>codigo_estado)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>arq <span class="ot">&lt;-</span> <span class="fu">list.files</span>(DIR_REL, <span class="at">pattern =</span> <span class="st">"[.]parquet$"</span>, <span class="at">full.names =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>todas<span class="sc">$</span>disponivel <span class="ot">&lt;-</span> todas<span class="sc">$</span>codigo_estado <span class="sc">%in%</span> <span class="fu">as.integer</span>(<span class="fu">substr</span>(<span class="fu">basename</span>(arq), <span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># so precisamos de step e do setor final: nada de geometria aqui.</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">#  - step            = qual tentativa resolveu o endereco</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co">#  - code_sector NA  = a atribuicao foi rejeitada depois, por estar a mais de 1 km</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>ler_uf <span class="ot">&lt;-</span> <span class="cf">function</span>(caminho) {</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> arrow<span class="sc">::</span><span class="fu">read_parquet</span>(caminho, <span class="at">col_select =</span> <span class="fu">c</span>(<span class="st">"step"</span>, <span class="st">"code_sector"</span>))</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  data.table<span class="sc">::</span><span class="fu">setDT</span>(d)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  d[, .(<span class="at">n =</span> .N, <span class="at">sem_setor_final =</span> <span class="fu">sum</span>(<span class="fu">is.na</span>(code_sector))), by <span class="ot">=</span> step][</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    , uf <span class="sc">:</span><span class="er">=</span> <span class="fu">sub</span>(<span class="st">"^</span><span class="sc">\\</span><span class="st">d+_"</span>, <span class="st">""</span>, tools<span class="sc">::</span><span class="fu">file_path_sans_ext</span>(<span class="fu">basename</span>(caminho)))][]</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>passos <span class="ot">&lt;-</span> <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(arq, ler_uf))</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>cob    <span class="ot">&lt;-</span> <span class="fu">as.data.table</span>(todas)[, .(codigo_estado, sigla, disponivel)]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<blockquote class="blockquote">
+<p><strong>Cobertura: 27 de 27 UFs — nacional e completa.</strong> Os números abaixo valem para o país inteiro.</p>
+</blockquote>
+</section>
+<section id="resumo" class="level2">
+<h2 class="anchored" data-anchor-id="resumo">Resumo</h2>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 59%">
+<col style="width: 13%">
+<col style="width: 13%">
+<col style="width: 13%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">caso</th>
+<th style="text-align: left;">natureza</th>
+<th style="text-align: right;">endereços</th>
+<th style="text-align: right;">% do total</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">1 — código de 2022 já no CNEFE</td>
+<td style="text-align: left;">tabular</td>
+<td style="text-align: right;">97.948.430</td>
+<td style="text-align: right;">92.06%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">2 — código de 2010, crosswalk 1:1</td>
+<td style="text-align: left;">tabular</td>
+<td style="text-align: right;">524.655</td>
+<td style="text-align: right;">0.49%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">3 — código de 2010, crosswalk 1:N, mais próximo</td>
+<td style="text-align: left;">geométrica</td>
+<td style="text-align: right;">4.228.504</td>
+<td style="text-align: right;">3.97%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">4 — join espacial (dentro do polígono)</td>
+<td style="text-align: left;">geométrica</td>
+<td style="text-align: right;">3.695.205</td>
+<td style="text-align: right;">3.47%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">5 — mais próximo no município</td>
+<td style="text-align: left;">geométrica</td>
+<td style="text-align: right;">105</td>
+<td style="text-align: right;">0.00%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>De <strong>106.396.899</strong> endereços, <strong>92.55%</strong> foram resolvidos pelos dois caminhos tabulares (casos 1 e 2) e <strong>7.45%</strong> exigiram recuperação geométrica (casos 3 a 5).</p>
+<p><strong>O caso 1 domina</strong>: 92.06% dos endereços já trazem no CNEFE um código de setor válido de 2022. Isso é o que torna o pipeline viável — a alternativa seria um teste ponto-em-polígono para todos os 106.396.899 endereços.</p>
+<p>O caso 2 é pequeno, o que indica que <strong>códigos de 2010 sobrevivendo no CNEFE são raros</strong>. O peso da recuperação geométrica está nos casos 3 e 4 (7.923.709 endereços juntos).</p>
+<p>O caso 5 é residual: <strong>105 endereços</strong> em todo o país não caíram em nenhum polígono e precisaram do setor mais próximo do município. É o caminho menos confiável — atribui por proximidade, não por contenção — e felizmente quase não é usado.</p>
+</section>
+<section id="nem-toda-atribuição-sobrevive" class="level2">
+<h2 class="anchored" data-anchor-id="nem-toda-atribuição-sobrevive">Nem toda atribuição sobrevive</h2>
+<p>Depois de atribuir o setor, <code>identificar_setores()</code> compara o ponto com o polígono e <strong>descarta a atribuição</strong> quando o ponto está a mais de 1 km dele: <code>code_sector</code> vira <code>NA</code> e o código descartado fica guardado em <code>code_sector_rejeitado</code>. O caso que resolveu o endereço não diz, portanto, que a atribuição foi mantida.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: right;">step</th>
+<th style="text-align: right;">endereços</th>
+<th style="text-align: right;">rejeitados</th>
+<th style="text-align: right;">% rejeitado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">97.948.430</td>
+<td style="text-align: right;">6.104</td>
+<td style="text-align: right;">0.01%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">524.655</td>
+<td style="text-align: right;">164</td>
+<td style="text-align: right;">0.03%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4.228.504</td>
+<td style="text-align: right;">529</td>
+<td style="text-align: right;">0.01%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3.695.205</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.00%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">105</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.00%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>No total, <strong>6.797</strong> endereços (0.01%) terminam sem setor. A distribuição por caso importa: uma taxa alta de rejeição num caso indica que aquele caminho estava produzindo atribuições ruins, não apenas poucas.</p>
+</section>
+<section id="por-uf" class="level2">
+<h2 class="anchored" data-anchor-id="por-uf">Por UF</h2>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 4%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 11%">
+<col style="width: 8%">
+<col style="width: 19%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">UF</th>
+<th style="text-align: right;">total</th>
+<th style="text-align: right;">caso1</th>
+<th style="text-align: right;">caso2</th>
+<th style="text-align: right;">caso3</th>
+<th style="text-align: right;">caso4</th>
+<th style="text-align: right;">caso5</th>
+<th style="text-align: right;">% geométrica</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">PA</td>
+<td style="text-align: right;">3.648.688</td>
+<td style="text-align: right;">2.841.631</td>
+<td style="text-align: right;">11.003</td>
+<td style="text-align: right;">488.038</td>
+<td style="text-align: right;">308.015</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">21.82%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RO</td>
+<td style="text-align: right;">459.607</td>
+<td style="text-align: right;">363.918</td>
+<td style="text-align: right;">1.403</td>
+<td style="text-align: right;">60.609</td>
+<td style="text-align: right;">33.677</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">20.51%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">SE</td>
+<td style="text-align: right;">1.178.377</td>
+<td style="text-align: right;">910.959</td>
+<td style="text-align: right;">33.023</td>
+<td style="text-align: right;">106.903</td>
+<td style="text-align: right;">127.492</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">19.89%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AP</td>
+<td style="text-align: right;">299.812</td>
+<td style="text-align: right;">239.430</td>
+<td style="text-align: right;">4.263</td>
+<td style="text-align: right;">20.606</td>
+<td style="text-align: right;">35.476</td>
+<td style="text-align: right;">37</td>
+<td style="text-align: right;">18.72%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS</td>
+<td style="text-align: right;">1.425.967</td>
+<td style="text-align: right;">1.196.141</td>
+<td style="text-align: right;">3.956</td>
+<td style="text-align: right;">169.931</td>
+<td style="text-align: right;">55.939</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">15.84%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PE</td>
+<td style="text-align: right;">4.897.781</td>
+<td style="text-align: right;">4.189.788</td>
+<td style="text-align: right;">11.697</td>
+<td style="text-align: right;">406.184</td>
+<td style="text-align: right;">290.110</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">14.22%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">SC</td>
+<td style="text-align: right;">4.030.336</td>
+<td style="text-align: right;">3.474.010</td>
+<td style="text-align: right;">22.400</td>
+<td style="text-align: right;">329.753</td>
+<td style="text-align: right;">204.172</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">13.25%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AC</td>
+<td style="text-align: right;">373.843</td>
+<td style="text-align: right;">326.555</td>
+<td style="text-align: right;">195</td>
+<td style="text-align: right;">19.116</td>
+<td style="text-align: right;">27.977</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">12.60%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MA</td>
+<td style="text-align: right;">3.086.449</td>
+<td style="text-align: right;">2.713.205</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">202.384</td>
+<td style="text-align: right;">170.859</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">12.09%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AL</td>
+<td style="text-align: right;">1.561.633</td>
+<td style="text-align: right;">1.370.893</td>
+<td style="text-align: right;">6.810</td>
+<td style="text-align: right;">94.050</td>
+<td style="text-align: right;">89.879</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">11.78%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PI</td>
+<td style="text-align: right;">1.705.548</td>
+<td style="text-align: right;">1.529.690</td>
+<td style="text-align: right;">11.912</td>
+<td style="text-align: right;">94.601</td>
+<td style="text-align: right;">69.345</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">9.61%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">CE</td>
+<td style="text-align: right;">4.537.155</td>
+<td style="text-align: right;">4.078.831</td>
+<td style="text-align: right;">23.584</td>
+<td style="text-align: right;">262.908</td>
+<td style="text-align: right;">171.827</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">9.58%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PB</td>
+<td style="text-align: right;">2.114.727</td>
+<td style="text-align: right;">1.944.175</td>
+<td style="text-align: right;">11.214</td>
+<td style="text-align: right;">89.280</td>
+<td style="text-align: right;">70.056</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">7.53%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RR</td>
+<td style="text-align: right;">249.268</td>
+<td style="text-align: right;">230.830</td>
+<td style="text-align: right;">269</td>
+<td style="text-align: right;">8.790</td>
+<td style="text-align: right;">9.379</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">7.29%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PR</td>
+<td style="text-align: right;">5.874.384</td>
+<td style="text-align: right;">5.436.388</td>
+<td style="text-align: right;">29.449</td>
+<td style="text-align: right;">251.273</td>
+<td style="text-align: right;">157.270</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">6.95%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">DF</td>
+<td style="text-align: right;">1.307.955</td>
+<td style="text-align: right;">1.223.660</td>
+<td style="text-align: right;">238</td>
+<td style="text-align: right;">27.438</td>
+<td style="text-align: right;">56.619</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">6.43%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">SP</td>
+<td style="text-align: right;">22.647.398</td>
+<td style="text-align: right;">21.092.473</td>
+<td style="text-align: right;">167.582</td>
+<td style="text-align: right;">468.546</td>
+<td style="text-align: right;">918.779</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">6.13%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BA</td>
+<td style="text-align: right;">8.528.506</td>
+<td style="text-align: right;">7.962.017</td>
+<td style="text-align: right;">67.958</td>
+<td style="text-align: right;">273.520</td>
+<td style="text-align: right;">225.010</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">5.85%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">AM</td>
+<td style="text-align: right;">1.567.683</td>
+<td style="text-align: right;">1.476.644</td>
+<td style="text-align: right;">1.163</td>
+<td style="text-align: right;">39.119</td>
+<td style="text-align: right;">50.733</td>
+<td style="text-align: right;">24</td>
+<td style="text-align: right;">5.73%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MG</td>
+<td style="text-align: right;">11.510.900</td>
+<td style="text-align: right;">10.812.884</td>
+<td style="text-align: right;">49.801</td>
+<td style="text-align: right;">355.905</td>
+<td style="text-align: right;">292.308</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5.63%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ES</td>
+<td style="text-align: right;">2.146.959</td>
+<td style="text-align: right;">2.035.067</td>
+<td style="text-align: right;">6.085</td>
+<td style="text-align: right;">61.551</td>
+<td style="text-align: right;">44.256</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4.93%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">TO</td>
+<td style="text-align: right;">784.980</td>
+<td style="text-align: right;">744.291</td>
+<td style="text-align: right;">4.462</td>
+<td style="text-align: right;">19.716</td>
+<td style="text-align: right;">16.511</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4.62%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RS</td>
+<td style="text-align: right;">6.145.488</td>
+<td style="text-align: right;">5.938.313</td>
+<td style="text-align: right;">12.888</td>
+<td style="text-align: right;">136.353</td>
+<td style="text-align: right;">57.934</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3.16%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MT</td>
+<td style="text-align: right;">1.863.832</td>
+<td style="text-align: right;">1.804.313</td>
+<td style="text-align: right;">2.474</td>
+<td style="text-align: right;">26.120</td>
+<td style="text-align: right;">30.925</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3.06%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RJ</td>
+<td style="text-align: right;">8.887.214</td>
+<td style="text-align: right;">8.585.292</td>
+<td style="text-align: right;">35.390</td>
+<td style="text-align: right;">141.756</td>
+<td style="text-align: right;">124.770</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">3.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">GO</td>
+<td style="text-align: right;">3.785.317</td>
+<td style="text-align: right;">3.685.620</td>
+<td style="text-align: right;">5.436</td>
+<td style="text-align: right;">55.958</td>
+<td style="text-align: right;">38.303</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2.49%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RN</td>
+<td style="text-align: right;">1.777.092</td>
+<td style="text-align: right;">1.741.412</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">18.096</td>
+<td style="text-align: right;">17.584</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2.01%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>A dependência de recuperação geométrica varia bastante: de 2.01% em RN a 21.82% em PA. Onde essa fração é alta, o código de setor declarado no CNEFE está menos utilizável.</p>
+</section>
+<section id="distribuição" class="level2">
+<h2 class="anchored" data-anchor-id="distribuição">Distribuição</h2>
+<div class="cell">
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="como-o-setor-foi-atribuido_files/figure-html/fig-1.png" class="img-fluid figure-img" width="864"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="como-reproduzir" class="level2">
+<h2 class="anchored" data-anchor-id="como-reproduzir">Como reproduzir</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render quality_reports/issues/2026-09-11_como-o-setor-foi-atribuido/como-o-setor-foi-atribuido.qmd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Lê <strong>apenas</strong> <code>data/relacao_endereco_setor/</code>, que vem do target <code>identificacao_setor</code>. Não acessa a rede do IPEA, não roda o pipeline e não precisa de geometria — é o mais barato dos dois relatórios.</p>
+<p>O chunk <code>medicao</code> é cacheado. Se o pipeline for reexecutado, apague <code>como-o-setor-foi-atribuido_cache/</code> para forçar recálculo — o <code>knitr</code> invalida o cache quando o <em>código</em> muda, não quando os <em>dados</em> mudam.</p>
+</section>
+<section id="limitações" class="level2">
+<h2 class="anchored" data-anchor-id="limitações">Limitações</h2>
+<ul>
+<li>Cobertura de 27 de 27 UFs (ver aviso no topo).</li>
+<li><code>step</code> registra qual tentativa <strong>resolveu</strong> o endereço, não se a atribuição era correta. Para a qualidade da atribuição, ver o relatório companheiro <code>pontos-fora-do-setor</code>.</li>
+<li>Endereços sem coordenada não chegam a este estágio e portanto não aparecem aqui.</li>
+<li><code>versao_dados</code> = v0.5.0.</li>
+</ul>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

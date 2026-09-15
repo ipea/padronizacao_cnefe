@@ -43,8 +43,8 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
     dplyr::mutate(code_sector = as.numeric(code_sector))
 
   # determina casos possiveis de correspendencia entre 2010 e 2022
-setores_22 <- unique(cross_walk$code_tract_2022)
-setores_10 <- unique(cross_walk$code_tract_2010)
+  setores_22 <- unique(cross_walk$code_tract_2022)
+  setores_10 <- unique(cross_walk$code_tract_2010)
   
   # apenas in_22 é usado adiante. in_10 e os quatro indicadores derivados
   # alimentavam somente o diagnóstico comentado logo abaixo; para reproduzi-lo,
@@ -309,7 +309,6 @@ setores_10 <- unique(cross_walk$code_tract_2010)
 
 
   # isso deveria ser igual
-  # checar camila
   if (isFALSE(nrow(cnefe_setores_corrigidos) == nrow(cnefe))) {
     stop("erro: ainda tem ponto cnefe sem setor ao final")
     }
@@ -319,6 +318,37 @@ setores_10 <- unique(cross_walk$code_tract_2010)
     dplyr::mutate(code_state = substring(code_sector, 1,2)) |>
     dplyr::mutate(code_state = as.numeric(code_state)) |>
     dplyr::arrange(code_address)
+
+  # ultimo passo - ajusta pontos que caem fora do setor atribuido ---------------
+  # as tentativas 1 e 2 herdam o code_sector declarado no proprio cnefe, que nunca
+  # passou por verificacao geometrica, e a tentativa 5 atribui o setor mais proximo
+  # dentro do municipio, por proximidade e nao por contencao. por isso parte dos
+  # pontos termina com um setor cujo poligono nao contem o ponto. aqui esses casos
+  # sao detectados e o ponto eh deslocado para a borda do seu setor.
+  coords_originais <- cnefe |>
+    dplyr::select(code_address, lon, lat) |>
+    dplyr::collect() |>
+    unique()
+
+  n_linhas_antes <- nrow(df_final)
+
+  df_final <- dplyr::left_join(df_final, coords_originais, by = "code_address")
+
+  # um code_address com duas coordenadas diferentes duplicaria linhas aqui e
+  # contaminaria a agregacao adiante. falhar eh melhor que propagar.
+  if (isFALSE(nrow(df_final) == n_linhas_antes)) {
+    stop("erro: join das coordenadas originais duplicou linhas de df_final")
+  }
+
+  # calcula distancias entre ponto e setor e faz snap
+  # snap: o ponto que estiver numa distancia menor do que dist_max_metros é deslocado (snap na borda do setor)
+  # ponto acima de dist_max_metros em codigo de setor rejeitado
+  df_final <- ajustar_pontos_fora_do_setor(
+    df = df_final,
+    con = con,
+    tabela_setores = "setores",
+    dist_max_metros = 1000
+  )
 
 
   dir_destino <- file.path("./data/relacao_endereco_setor/2022")
@@ -338,4 +368,185 @@ setores_10 <- unique(cross_walk$code_tract_2010)
   arrow::write_parquet(df_final, sink = arq_destino)
 
   return(arq_destino)
+}
+
+
+# df <- df_final
+# con <- duckspatial::ddbs_create_conn("tempdir")
+#' resolve a incoerencia entre o ponto do cnefe e o poligono do setor que lhe foi
+#' atribuido por identificar_setores(). tres desfechos possiveis:
+#'
+#'   - ponto dentro do setor            -> nada muda (dist_metros 0, ajustado FALSE)
+#'   - ponto fora, ate dist_max_metros  -> deslocado para a borda (ajustado TRUE)
+#'   - ponto fora, acima do limite      -> coordenada original preservada,
+#'                                         code_sector vira NA (ajustado FALSE) e o
+#'                                         codigo descartado eh guardado em
+#'                                         code_sector_rejeitado
+#'
+#' o terceiro caso existe porque distancia grande indica setor atribuido errado, nao
+#' coordenada imprecisa: deslocar o ponto nesse caso inventaria uma localizacao com
+#' aparencia de precisa. preferimos perder o setor a fabricar coordenada.
+#' em todos os casos dist_metros guarda a distancia medida, logo
+#' `is.na(code_sector) & dist_metros > 0` identifica os rejeitados.
+#'
+#' @param df data.frame com code_address, code_sector, lon, lat (coords originais)
+#' @param con conexao duckdb criada por duckspatial::ddbs_create_conn()
+#' @param tabela_setores nome da tabela de setores ja gravada no duckdb
+#' @param dist_max_metros limite de deslocamento; acima dele o setor vira NA
+ajustar_pontos_fora_do_setor <- function(df,
+                                        con,
+                                        tabela_setores = "setores",
+                                        dist_max_metros = 1000) {
+
+  cli::cli_progress_step("Ajustando pontos que caem fora do setor atribuido")
+
+  # a tabela de setores tem mais de uma linha por setor, por dois motivos: a malha
+  # de 2022 guarda cada parte de um setor multipart como uma linha propria, e o
+  # join com o crosswalk em identificar_setores() multiplica as linhas dos setores
+  # de 22 que tem mais de um setor de 2010 como origem. sem dissolver, um ponto que
+  # esta dentro da parte B do seu proprio setor seria classificado como fora da
+  # parte A e deslocado indevidamente.
+  duckspatial::ddbs_union_agg(
+    x = tabela_setores,
+    by = "code_tract",
+    conn = con,
+    name = "setores_dissolvidos",
+    overwrite = TRUE,
+    quiet = TRUE
+  )
+
+  duckdb::dbWriteTable(
+    con,
+    "pontos_originais",
+    df[, c("code_address", "code_sector", "lon", "lat")],
+    overwrite = TRUE
+  )
+
+  # duckspatial nao expoe ponto-mais-proximo, dai o SQL do duckdb aqui.
+  #  - o join eh por codigo de setor (equi-join), nao espacial: um hash join
+  #    seguido de um ST_CoveredBy por linha, que eh o que torna o passo barato.
+  #  - CAST para BIGINT evita comparar doubles; os codigos tem 15 digitos, logo
+  #    sao exatos em double (< 2^53).
+  #  - ST_CoveredBy, nao ST_Within: ponto exatamente sobre a borda conta como
+  #    dentro e nao eh deslocado para si mesmo.
+  #  - dentro = TRUE quando nao ha poligono para o setor (COALESCE), de modo que o
+  #    ponto fica intocado; esses casos sao contados em sem_setor e reportados.
+  #  - ST_Distance_Sphere devolve metros; ST_Distance em lon/lat devolveria graus.
+  #  - a distancia eh medida sempre, mesmo para quem sera rejeitado, porque ela eh
+  #    a justificativa registrada da rejeicao.
+  q_ajuste <- glue::glue(
+    "CREATE OR REPLACE TABLE pontos_ajustados AS
+     WITH j AS (
+       SELECT p.code_address,
+              p.code_sector,
+              ST_Point(p.lon, p.lat) AS g_ponto,
+              s.geometry AS g_setor
+       FROM pontos_originais p
+       LEFT JOIN setores_dissolvidos s
+         ON CAST(p.code_sector AS BIGINT) = CAST(s.code_tract AS BIGINT)
+     ),
+     teste AS (
+       SELECT code_address, code_sector, g_ponto, g_setor,
+              g_setor IS NULL AS sem_setor,
+              COALESCE(ST_CoveredBy(g_ponto, g_setor), TRUE) AS dentro
+       FROM j
+     ),
+     candidato AS (
+       SELECT code_address, code_sector, g_ponto, sem_setor, dentro,
+              CASE
+                WHEN dentro THEN g_ponto
+                ELSE ST_ClosestPoint(ST_Boundary(g_setor), g_ponto)
+              END AS g_borda
+       FROM teste
+     ),
+     medido AS (
+       SELECT code_address, code_sector, g_ponto, g_borda, sem_setor, dentro,
+              CASE
+                WHEN dentro THEN 0.0
+                ELSE ST_Distance_Sphere(g_ponto, g_borda)
+              END AS dist_metros
+       FROM candidato
+     ),
+     decisao AS (
+       SELECT medido.*,
+              (NOT dentro) AND dist_metros > {dist_max_metros} AS rejeitado
+       FROM medido
+     )
+     SELECT code_address,
+            CASE WHEN rejeitado THEN NULL ELSE code_sector END AS code_sector,
+            CASE WHEN rejeitado THEN code_sector ELSE NULL END AS code_sector_rejeitado,
+            ST_X(CASE WHEN rejeitado THEN g_ponto ELSE g_borda END) AS lon,
+            ST_Y(CASE WHEN rejeitado THEN g_ponto ELSE g_borda END) AS lat,
+            (NOT dentro) AND (NOT rejeitado) AS ajustado,
+            dist_metros,
+            sem_setor,
+            rejeitado
+     FROM decisao;"
+  )
+
+  n <- DBI::dbExecute(con, q_ajuste)
+
+  pontos_ajustados <- DBI::dbGetQuery(
+    con,
+    "SELECT code_address, code_sector, code_sector_rejeitado, lon, lat, ajustado, dist_metros,
+            sem_setor, rejeitado
+       FROM pontos_ajustados;"
+  )
+
+  # limpa as tabelas temporarias
+  for (tbl in c("setores_dissolvidos", "pontos_originais", "pontos_ajustados")) {
+    DBI::dbExecute(con, glue::glue("DROP TABLE IF EXISTS {tbl};"))
+  }
+
+  n_linhas_antes <- nrow(df)
+
+  # code_state foi derivado do code_sector antes deste passo e eh mantido: o
+  # endereco continua na UF processada mesmo quando o setor eh descartado.
+  df$code_sector <- NULL
+  df$lon <- NULL
+  df$lat <- NULL
+  df <- dplyr::left_join(df, pontos_ajustados, by = "code_address")
+
+  if (isFALSE(nrow(df) == n_linhas_antes)) {
+    stop("erro: ajuste de pontos fora do setor alterou o numero de linhas")
+  }
+
+  # diagnostico
+  n_ajustados <- sum(df$ajustado, na.rm = TRUE)
+  n_sem_setor <- sum(df$sem_setor, na.rm = TRUE)
+  n_rejeitados <- sum(df$rejeitado, na.rm = TRUE)
+
+  cli::cli_inform(
+    "Pontos fora do setor deslocados para a borda: {n_ajustados} de {nrow(df)}"
+  )
+
+  if (n_sem_setor > 0) {
+    cli::cli_inform(
+      "Pontos cujo setor nao existe na malha (coordenada original mantida): {n_sem_setor}"
+    )
+  }
+
+  if (n_rejeitados > 0) {
+    dist_max <- max(df$dist_metros, na.rm = TRUE)
+    cli::cli_warn(
+      c(
+        paste(
+          "{n_rejeitados} ponto(s) estavam a mais de {dist_max_metros} m do seu",
+          "setor: coordenada original preservada e code_sector definido como NA."
+        ),
+        "i" = "Distancia maxima observada: {round(dist_max)} m.",
+        "i" = paste(
+          "Distancia grande indica setor atribuido errado, nao coordenada",
+          "imprecisa."
+        )
+      )
+    )
+  }
+
+  df$sem_setor <- NULL
+  df$rejeitado <- NULL
+
+  cli::cli_progress_done()
+
+  return(df)
 }

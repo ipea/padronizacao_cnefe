@@ -1,0 +1,390 @@
+---
+title: "Os 6.104 pontos do step 1 rejeitados pelo teto de 1 km: há padrão?"
+format:
+  gfm: default
+  html:
+    toc: true
+    toc-depth: 2
+    theme: cosmo
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+suppressPackageStartupMessages({
+  library(data.table)
+  library(ggplot2)
+})
+
+RES <- "_resultados"
+ler <- function(x) fread(file.path(RES, x))
+
+fmt <- function(x) formatC(x, format = "d", big.mark = ".")
+pct <- function(x) sprintf("%.2f%%", x)
+
+cob     <- ler("cobertura.csv")
+uf      <- ler("por_uf.csv")
+mun     <- ler("por_municipio.csv")
+qd      <- ler("quantis_distancia.csv")
+rel     <- ler("relacao_codigos.csv")
+nv      <- ler("nv_geo_coord.csv")
+nv6     <- ler("nv6_por_uf.csv")
+ar      <- ler("areas.csv")
+outro   <- ler("outro_municipio.csv")
+setores <- ler("setores_problema.csv")
+faixas  <- ler("faixas_distancia_step1.csv")
+teto    <- ler("sensibilidade_teto.csv")
+
+N <- cob$n_rejeitado
+```
+
+> **Cobertura: `r cob$ufs_disponiveis` de 27 UFs — nacional e completa.** `versao_dados` = v0.5.0.
+
+Companheiro de [`pontos-fora-do-setor`](../2026-09-10_pontos-fora-do-setor/pontos-fora-do-setor.md)
+(quanto os pontos saem do seu setor) e de
+[`como-o-setor-foi-atribuido`](../2026-09-11_como-o-setor-foi-atribuido/como-o-setor-foi-atribuido.md)
+(qual tentativa resolveu cada endereço). Aqui olhamos **só para os rejeitados do step 1** e
+perguntamos: eles têm padrão, ou são ruído espalhado?
+
+## A pergunta
+
+`identificar_setores()` resolve `r fmt(cob$n_step1)` endereços pelo **step 1** — o código de setor
+que o próprio CNEFE já traz é um código válido de 2022, aceito sem verificação geométrica. No
+último passo, `ajustar_pontos_fora_do_setor()` confere o ponto contra o polígono e, quando a
+distância passa de 1 km, **descarta a atribuição**: `code_sector` vira `NA` e o código descartado
+fica em `code_sector_rejeitado`.
+
+**`r fmt(N)` endereços do step 1 caem nessa faixa.** São
+`r sprintf("%.4f%%", 100 * N / cob$n_step1)` do step 1 — uma fração minúscula, mas não é ruído:
+quase tudo nela tem estrutura.
+
+## Resumo dos achados
+
+| # | Achado | Número |
+|---|---|---|
+| 1 | Todos caem **dentro** de algum setor de 2022 — nenhum está fora da malha | `r fmt(N)` / `r fmt(N)` |
+| 2 | O setor **declarado** é sempre do mesmo município do endereço | `r fmt(N)` / `r fmt(N)` |
+| 3 | O setor que **contém** o ponto está no mesmo **subdistrito** do declarado | `r fmt(rel[mesmo_subdistrito == TRUE, sum(n)])` (`r pct(100*rel[mesmo_subdistrito == TRUE, sum(n)]/N)`) |
+| 4 | A coordenada é do nível **mais preciso** (`nv_geo_coord == 1`) | `r fmt(nv[nv_geo_coord == 1]$n)` (`r pct(100*nv[nv_geo_coord == 1]$n/N)`) |
+| 5 | Concentração: 10 municípios respondem por | `r pct(100*sum(head(mun,10)$n)/N)` |
+| 6 | Setores em que **100 %** dos endereços foram rejeitados | `r nrow(setores[pct_rejeitado >= 100])` de `r nrow(setores)` |
+| 7 | RR, fora da curva: taxa por 100 mil endereços do step 1 | `r uf[uf == "RR"]$taxa_100k` vs. `r round(1e5*N/cob$n_step1, 1)` nacional |
+
+**A leitura de uma frase:** não é coordenada ruim, é **código de setor errado** — e errado de um
+jeito específico, *dentro do mesmo subdistrito*, concentrado num punhado de municípios rurais.
+
+## 1. O problema não é a coordenada
+
+Se os pontos fossem coordenadas corrompidas, cairiam no mar, no país errado, ou fora da malha.
+Nenhum cai.
+
+```{r}
+#| label: t-rel
+t <- copy(rel)
+t[, caso := fifelse(mesmo_subdistrito, "mesmo município, distrito e subdistrito",
+             fifelse(mesmo_distrito,   "mesmo município e distrito, outro subdistrito",
+             fifelse(contem_mesmo_muni,"mesmo município, outro distrito",
+                                       "outro município")))]
+knitr::kable(t[order(-n), .(`o setor que contém o ponto está em...` = caso,
+                            endereços = fmt(n), `%` = pct(100*n/N))],
+             align = c("l","r","r"))
+```
+
+O código IBGE de 15 dígitos é `UF(2) | município(5) | distrito(2) | subdistrito(2) | setor(4)`.
+Em **`r pct(100*rel[mesmo_subdistrito == TRUE, sum(n)]/N)`** dos casos, o código declarado e o
+código do setor que de fato contém o ponto **só diferem nos 4 últimos dígitos** — o número
+sequencial do setor. O erro nunca sobe a hierarquia: o município está sempre certo.
+
+E a coordenada é boa. A coluna **lift** compara a composição dos rejeitados com a do CNEFE
+nacional inteiro (`r fmt(sum(nv$n_cnefe))` endereços): lift 1 = o nível aparece entre os rejeitados
+na mesma proporção em que aparece no CNEFE.
+
+```{r}
+#| label: t-nv
+knitr::kable(nv[, .(nv_geo_coord,
+                    `% no CNEFE` = sprintf("%.4f%%", pct_cnefe),
+                    rejeitados = fmt(n),
+                    `% dos rejeitados` = sprintf("%.2f%%", pct_rej),
+                    lift = ifelse(n == 0, "—", formatC(lift, format = "f", digits = 1)),
+                    `mediana dist. (m)` = ifelse(n == 0, "—", fmt(p50_dist)))],
+             align = c("r","r","r","r","r","r"))
+```
+
+`r sprintf("%.1f%%", nv[nv_geo_coord == 1]$pct_rej)` dos rejeitados estão no nível de precisão
+**1**, o mais fino do CNEFE — e o nível 1 não está sub-representado (lift
+`r formatC(nv[nv_geo_coord == 1]$lift, format = "f", digits = 1)`). Não há para onde empurrar a
+culpa: uma coordenada de nível 1 a 1,6 km do setor que ela mesma declara é uma contradição interna
+do registro.
+
+Mas as caudas contam algo:
+
+- **Os dois níveis grosseiros são os mais sobre-representados.** Nível 5 (localidade) tem lift
+  `r formatC(nv[nv_geo_coord == 5]$lift, format = "f", digits = 0)`× e nível 6 (setor censitário)
+  lift `r formatC(nv[nv_geo_coord == 6]$lift, format = "f", digits = 0)`×. Juntos são
+  `r nv[nv_geo_coord %in% 5:6, sum(n)]` dos `r fmt(N)` rejeitados — `r sprintf("%.3f%%", nv[nv_geo_coord %in% 5:6, sum(pct_cnefe)])` do CNEFE virando
+  `r sprintf("%.1f%%", nv[nv_geo_coord %in% 5:6, sum(pct_rej)])` das rejeições. São exatamente os
+  dois níveis que `agregar_cnefe()` já trata como suspeitos (`R/agregacao.R:67`, INV-9: níveis 5-6
+  só entram quando o setor tem ≤ 0,1 km²), o que é uma confirmação independente daquele corte.
+  Dos rejeitados de nível 6, `r round(100 * nv6[uf == "RR"]$N / sum(nv6$N))` % estão em RR.
+- **Nível 2 não aparece nenhuma vez.** São `r fmt(nv[nv_geo_coord == 2]$n_cnefe)` endereços
+  (`r sprintf("%.1f%%", nv[nv_geo_coord == 2]$pct_cnefe)` do CNEFE) e **zero** rejeições. Não temos
+  nos dados de `data/` o que explique isso; fica registrado como fato a investigar contra a
+  documentação do CNEFE sobre o que o nível 2 significa.
+
+Mesmo assim, o volume está no nível 1: em números absolutos o problema é de **código de setor**,
+não de precisão de coordenada. A precisão explica quem está na cauda, não a cauda inteira.
+
+::: {.callout-note}
+Uma hipótese que **não** se sustentou: `nv_geo_coord == 6` significa coordenada = centróide de
+setor, e esperava-se que esses `r nv[nv_geo_coord == 6]$n` pontos fossem o centróide de um setor
+vizinho. Medido: só 6 dos `r nv[nv_geo_coord == 6]$n` estão a menos de 100 m do centróide do setor
+que os contém, e nenhum do centróide do setor declarado. O nível 6 está sobre-representado, mas o
+mecanismo não é "centróide do setor errado".
+:::
+
+## 2. Onde está
+
+```{r}
+#| label: t-uf
+knitr::kable(
+  uf[order(-taxa_100k), .(UF = uf, `step 1` = fmt(n_step1), rejeitados = fmt(n_rej),
+                          `por 100 mil` = taxa_100k, `mediana dist. (m)` = ifelse(is.na(p50_dist), "—", fmt(p50_dist)))],
+  align = c("l","r","r","r","r"))
+```
+
+**RR é um caso à parte:** `r uf[uf == "RR"]$taxa_100k` rejeições por 100 mil endereços do step 1,
+contra `r round(1e5*N/cob$n_step1, 1)` nacional — cerca de **`r round(uf[uf=="RR"]$taxa_100k / (1e5*N/cob$n_step1))`×**.
+Com `r pct(100*uf[uf=="RR"]$n_step1/cob$n_step1)` do step 1 nacional, RR carrega
+`r pct(100*uf[uf=="RR"]$n_rej/N)` das rejeições. No outro
+extremo, SP tem `r uf[uf == "SP"]$n_rej` rejeições em `r fmt(uf[uf == "SP"]$n_step1)` endereços —
+o código de setor do CNEFE em SP é essencialmente confiável.
+
+```{r}
+#| label: fig-uf
+#| fig-width: 8
+#| fig-height: 6
+d <- copy(uf)[order(taxa_100k)]
+d[, uf := factor(uf, levels = d$uf)]
+nac <- 1e5 * N / cob$n_step1
+
+p <- ggplot(d, aes(taxa_100k, uf)) +
+  geom_col(aes(fill = taxa_100k > 5 * nac), width = .75) +
+  geom_vline(xintercept = nac, linetype = "22", colour = "grey30") +
+  annotate("text", x = nac, y = 1.5, label = paste0(" nacional: ", round(nac, 1)),
+           hjust = 0, size = 3.2, colour = "grey30") +
+  scale_fill_manual(values = c(`FALSE` = "#2C7FB8", `TRUE` = "#B2182B"), guide = "none") +
+  scale_x_continuous(expand = expansion(mult = c(0, .08))) +
+  labs(title = "Rejeições do step 1 por 100 mil endereços",
+       subtitle = paste0("Brasil, 27 UFs — ", fmt(N),
+                         " endereços a mais de 1 km do setor que declaram"),
+       x = "rejeições por 100 mil endereços do step 1", y = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 12),
+        plot.subtitle = element_text(colour = "grey30"),
+        panel.grid.major.y = element_blank(),
+        panel.grid.minor = element_blank())
+
+dir.create("figuras", showWarnings = FALSE)
+ggsave("figuras/taxa_rejeicao_por_uf.png", p, width = 8, height = 6, dpi = 150, bg = "white")
+p
+```
+
+### Concentração municipal
+
+```{r}
+#| label: t-mun
+knitr::kable(head(mun, 15)[, .(UF = uf, município = municipio, endereços = fmt(n),
+                               `mediana dist. (m)` = ifelse(is.na(p50_dist), "—", fmt(p50_dist)))],
+             align = c("l","l","r","r"))
+```
+
+São `r nrow(mun)` municípios no total, de 5.570 — os 10 maiores respondem por
+`r pct(100*sum(head(mun,10)$n)/N)` e os 50 maiores por `r pct(100*sum(head(mun,50)$n)/N)`. O
+problema é **localizado**, não difuso.
+
+## 3. É o setor inteiro ou só alguns endereços?
+
+`r nrow(setores)` setores distintos aparecem como "declarado e rejeitado". Para cada um, a fração
+dos seus endereços do step 1 que foi rejeitada:
+
+```{r}
+#| label: t-share
+b <- setores[, .N, by = .(faixa = cut(pct_rejeitado, c(-1,1,5,10,25,50,75,99,100),
+       labels = c("≤1 %","1-5 %","5-10 %","10-25 %","25-50 %","50-75 %","75-99 %","100 %")))]
+knitr::kable(b[order(faixa), .(`% do setor rejeitado` = faixa, setores = N)],
+             align = c("l","r"))
+```
+
+Mediana: **`r median(setores$pct_rejeitado)` %**. Ou seja, no caso típico só uma minoria dos
+endereços do setor está longe demais — o setor existe, a maior parte dos seus endereços está no
+lugar, e um punhado escapou. Mas há **`r nrow(setores[pct_rejeitado >= 100])` setores em que 100 %
+dos endereços foram rejeitados** — esses são setores cujo código o CNEFE aplica a um conjunto de
+endereços que está inteiro noutro lugar:
+
+```{r}
+#| label: t-100
+knitr::kable(head(setores[pct_rejeitado >= 100][order(-n_rejeitado)],
+                  10)[, .(UF = uf, município = municipio, setor,
+                          endereços = n_step1_no_setor)],
+             align = c("l","l","l","r"))
+```
+
+Os maiores em volume absoluto:
+
+```{r}
+#| label: t-top
+knitr::kable(head(setores[order(-n_rejeitado)], 12)[, .(UF = uf, município = municipio, setor,
+     `endereços no setor` = fmt(n_step1_no_setor), rejeitados = fmt(n_rejeitado),
+     `%` = pct_rejeitado)],
+     align = c("l","l","l","r","r","r"))
+```
+
+## 4. A assinatura rural
+
+```{r}
+#| label: t-area
+knitr::kable(ar[, .(setor, `p10 (km²)` = p10, `mediana (km²)` = p50, `p90 (km²)` = p90)],
+             align = c("l","r","r","r"))
+```
+
+O setor **declarado** é pequeno (mediana `r ar[1]$p50` km²); o setor que **contém** o ponto é
+`r round(ar[2]$p50 / ar[1]$p50)`× maior (mediana `r ar[2]$p50` km²). O padrão é o endereço estar
+solto num setor rural extenso enquanto o código que ele carrega é o de um setor pequeno e
+compacto nas redondezas — compatível com endereço rural recebendo o código do núcleo urbano
+próximo, e com a geografia dos municípios mais afetados (Amajari e Alto Alegre em RR, Breu Branco
+e São Félix do Xingu no PA, Guaratinga na BA).
+
+### Os que atravessam a fronteira municipal
+
+```{r}
+#| label: t-outro
+knitr::kable(outro[, .(UF = uf, `município declarado` = declarado,
+                       `município onde caiu` = contem, endereços = n,
+                       `mediana dist. (m)` = ifelse(is.na(p50_dist), "—", fmt(p50_dist)),
+                       vizinhos = ifelse(vizinhos, "sim", "não"))],
+             align = c("l","l","l","r","r","c"))
+```
+
+`r sum(outro$n)` endereços em `r nrow(outro)` pares de municípios. Os dois municípios de cada par
+**se tocam** — testado, não suposto: dissolvendo os setores em polígonos municipais,
+`ST_Intersects` dá verdadeiro para `r sum(outro$vizinhos)` dos `r nrow(outro)` pares. Com a
+distância mediana em torno de 1 km na maioria deles, esses casos são compatíveis com imprecisão de
+fronteira, não com código errado — **com duas exceções**: MESSIAS TARGINO → JANDUÍS (RN) a
+`r fmt(outro[declarado == "MESSIAS TARGINO"]$p50_dist)` m e NORMANDIA → UIRAMUTÃ (RR) a
+`r fmt(outro[declarado == "NORMANDIA"]$p50_dist)` m estão longe demais para ser borda, mesmo entre
+vizinhos.
+
+## 5. Quão arbitrário é o teto de 1 km?
+
+O corte de 1 km não é um penhasco natural. Medindo **todos** os `r fmt(cob$n_step1)` pontos do
+step 1 contra o seu setor:
+
+```{r}
+#| label: t-faixas
+knitr::kable(faixas[, .(`distância ao setor declarado` = faixa, endereços = fmt(n),
+                        `% do step 1` = sprintf("%.4f%%", pct))],
+             align = c("l","r","r"))
+```
+
+```{r}
+#| label: t-teto
+knitr::kable(teto[, .(`teto adotado` = teto, `endereços rejeitados` = fmt(n_rejeitado))],
+             align = c("l","r"))
+```
+
+```{r}
+#| label: fig-dist
+#| fig-width: 8
+#| fig-height: 4.5
+f <- copy(faixas)[faixa != "0 (dentro)"]
+f[, faixa := factor(faixa, levels = f$faixa)]
+f[, acima := seq_len(.N) > 9]
+
+p2 <- ggplot(f, aes(faixa, n, fill = acima)) +
+  geom_col(width = .78) +
+  scale_y_log10(labels = function(x) fmt(x)) +
+  scale_fill_manual(values = c(`FALSE` = "#9ECAE1", `TRUE` = "#B2182B"),
+                    labels = c("dentro do teto (deslocado para a borda)",
+                               "acima de 1 km (rejeitado, code_sector = NA)"),
+                    name = NULL) +
+  labs(title = "Distância ao setor declarado — todos os pontos do step 1",
+       subtitle = paste0(fmt(cob$n_step1), " endereços; escala log. ",
+                         pct(100 - faixas[faixa == "0 (dentro)"]$pct),
+                         " caem fora do seu setor, quase todos por poucos metros"),
+       x = NULL, y = "endereços (log)") +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 12),
+        plot.subtitle = element_text(colour = "grey30"),
+        axis.text.x = element_text(angle = 40, hjust = 1),
+        panel.grid.major.x = element_blank(),
+        legend.position = "top")
+
+ggsave("figuras/distancia_step1.png", p2, width = 8, height = 4.5, dpi = 150, bg = "white")
+p2
+```
+
+`r pct(100 - faixas[faixa == "0 (dentro)"]$pct)` dos pontos do step 1 caem fora do seu setor, mas a
+massa está em **menos de 10 metros** — precisão de borda, não erro. A cauda decai suavemente e
+**1 km não marca nenhuma quebra**: baixar o teto para 500 m rejeitaria
+`r fmt(teto[teto == "500 m"]$n_rejeitado)`, subir para 2 km rejeitaria
+`r fmt(teto[teto == "2 km"]$n_rejeitado)`. O número `r fmt(N)` é uma consequência da política, não
+uma propriedade dos dados.
+
+O que **é** propriedade dos dados: dentro dessa cauda, a estrutura descrita nas seções 1 a 4 é
+consistente e não parece com ruído de medição.
+
+## Como reproduzir
+
+```bash
+cd quality_reports/issues/2026-09-14_pontos-rejeitados-step1
+Rscript extrair.R        # ~2 min  — varre as 27 UFs, extrai os rejeitados do step 1
+Rscript espacializar.R   # ~30 s   — acha o setor de 2022 que de fato contém cada ponto
+Rscript diagnostico.R    # ~90 s   — agrega em _resultados/*.csv
+quarto render pontos-rejeitados-step1.qmd
+```
+
+Lê **apenas** parquets já gravados em `data/` (`relacao_endereco_setor/`,
+`cnefe_padrao_geocodebr/`, `census_tracts_2022.parquet`). Não acessa a rede do IPEA, não roda o
+pipeline e não altera nada.
+
+::: {.callout-warning}
+## O parquet dos pontos é microdado
+
+`extrair.R` grava `data/diagnostico/pontos_rejeitados_step1.parquet` com logradouro, número, CEP e
+coordenada de `r fmt(N)` endereços reais. Fica sob `data/`, que é **gitignored**
+(`.claude/rules/confidential-data.md`): não versionar, não publicar linha a linha. Só os agregados
+em `_resultados/` e este documento saem daqui.
+:::
+
+## O que o parquet contém
+
+Uma linha por endereço rejeitado, `r fmt(N)` linhas:
+
+| coluna | conteúdo |
+|---|---|
+| `uf`, `code_address` | identificação do endereço |
+| `step`, `ajustado`, `dist_metros` | saída de `ajustar_pontos_fora_do_setor()` |
+| `code_sector_rejeitado`, `..._chr` | o código que o CNEFE declarou e o pipeline descartou |
+| `code_muni_setor`, `code_state_setor` | município e UF embutidos naquele código |
+| `code_muni`, `municipio`, `localidade`, `cep`, `logradouro`, `numero` | endereço padronizado |
+| `nv_geo_coord` | nível de precisão da coordenada no CNEFE |
+| `lon`, `lat` | coordenada original, preservada (o ponto não foi deslocado) |
+| `code_tract_contem`, `code_muni_contem`, `code_state_contem` | o setor de 2022 que **realmente** contém o ponto |
+| `caiu_em_setor`, `contem_mesmo_muni`, `contem_mesma_uf`, `muni_bate`, `uf_bate` | os testes das seções 1 e 2 |
+| `area_km2_setor_rejeitado` | área do setor declarado (IBGE 2022) |
+| `cnefe_igual_rejeitado` | o código sobreviveu intacto do CNEFE bruto até a rejeição |
+
+## Limitações
+
+- Mede o estado **depois** da correção da malha de 2026-09-10. Não há antes/depois.
+- `dist_metros` é a distância do ponto à **borda** do polígono dissolvido do setor declarado, como
+  em produção — não ao centróide.
+- A contenção (`code_tract_contem`) usa `ST_Covers` sobre a malha nacional; ponto exatamente sobre
+  a fronteira conta como dentro do polígono testado primeiro. Nenhum ponto caiu em dois setores.
+- O documento não propõe mudar o teto de 1 km nem a política de rejeição — mede e descreve. A
+  decisão de 2026-09-10 está registrada em `MEMORY.md`.
+- Endereços sem coordenada não chegam a este estágio e não aparecem aqui.

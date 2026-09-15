@@ -1,0 +1,5 @@
+caiu_em_setor,contem_mesmo_muni,mesmo_distrito,mesmo_subdistrito,n
+TRUE,TRUE,TRUE,TRUE,5945
+TRUE,TRUE,FALSE,FALSE,106
+TRUE,FALSE,FALSE,FALSE,45
+TRUE,TRUE,TRUE,FALSE,8

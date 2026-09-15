@@ -12,8 +12,20 @@ true get deleted, not annotated.
 
 [LEARN:env] **No Python on this machine.** `python`, `python3` and `py` are all absent from PATH
 (Windows Server 2022). Anything that must run as a hook, gate or script has to be bash (Git Bash
-is present) or `Rscript` (R 4.6.0). The upstream workflow template assumed `python3` for all six
+is present) or `Rscript` (**R 4.5.1**, verificado 2026-09-14 — não 4.6.0, como este arquivo e o
+`CLAUDE.md` afirmaram por engano). The upstream workflow template assumed `python3` for all six
 of its hooks and its quality scorer; none of that could ever have run here.
+
+[LEARN:env] **`renv` está ativo na raiz mas a biblioteca está incompleta** — `arrow`,
+`data.table`, `duckdb` etc. não estão nela, então `Rscript` rodado da **raiz** falha no `library()`.
+Rodar de um **subdiretório** (ex.: `quality_reports/issues/<issue>/`) evita o `.Rprofile` do renv e
+usa a biblioteca do usuário, que tem tudo. É assim que os relatórios em `quality_reports/issues/`
+são gerados. Scripts desses relatórios acham a raiz subindo até encontrar `_targets.R`.
+
+[LEARN:env] **`quarto` não está no PATH.** Use
+`C:\Users\r1701707\AppData\Local\Programs\Positron\resources\app\quarto\bin\quarto.cmd`. O binário
+do RStudio está sob `C:\Program Files\...`, e o `quarto.cmd` quebra ao resolver o `deno.exe` em
+caminho com espaços ("Permission flags have likely been incorrectly set").
 
 [LEARN:env] Pipeline code lives in **`R/`**, not `scripts/`. The upstream template scoped every
 rule to `Slides/**`, `Quarto/**` and `scripts/**/*.R`, so no path-scoped rule fired until the
@@ -48,6 +60,52 @@ so adding or reordering a grouping column silently renames a directory. Cited as
 already parallelises across branches, so letting data.table thread too oversubscribes the box.
 (`agregar_cnefe()` sets it; `padronizar_cnefe()` and `identificar_setores()` still do **not** —
 open item in the Tier 2 list of the 2026-09-09 performance plan.)
+
+[LEARN:decision] 2026-09-10 — **pontos que caem fora do setor atribuído.**
+`identificar_setores()` termina chamando `ajustar_pontos_fora_do_setor()`;
+`relacao_endereco_setor` ganhou `lon`, `lat`, `dist_metros`, `ajustado`. Decisões do usuário —
+**não re-propor**: escopo = **todos** os pontos (o código do setor é autoritativo, inclusive nas
+tentativas 1–2, onde vem do próprio CNEFE); **até 1 km** o ponto é deslocado para a borda do
+polígono; **acima de 1 km** o ponto **não** é deslocado — a coordenada original é preservada e o
+`code_sector` vira **`NA`**, porque deslocar nesse caso inventaria uma localização de aparência
+precisa para um setor provavelmente errado. O wiring faz parte da decisão: `agregar_cnefe()` agora lê
+`lon`/`lat` de `identificacao_setor`, **não** de `padronizacao`.
+
+[LEARN:pipeline] Medido em RR (2026-09-10), 249 268 pontos: **2,92 %** caem fora do seu setor →
+6 323 deslocados (mediana 3,8 m, máximo 994,7 m pelo teto) e **959 com `code_sector = NA`**.
+**Todos os 959 vêm da tentativa 1** — o código declarado pelo CNEFE, nunca verificado
+geometricamente; as tentativas 2, 3 e 4 dão **zero** rejeições, e a tentativa 4 (join espacial
+`within`) dá zero ajustes também, o que é o teste de sanidade do passo. Restringir o escopo às
+tentativas 3–5 pegaria só 131 dos 7 282 casos fora do setor.
+
+[LEARN:pipeline] 2026-09-14, nacional (27 UFs) — **os rejeitados do step 1 são código de setor
+errado, não coordenada ruim.** Dos 97.948.430 endereços do step 1, 6.104 ficam a mais de 1 km do
+setor que declaram. **Todos** caem dentro de algum setor de 2022; o município embutido no código
+declarado bate com o do endereço em 6.104/6.104; e em 97,4 % o setor que contém o ponto está no
+mesmo distrito e subdistrito do declarado — só os 4 últimos dígitos diferem. 95,6 % têm
+`nv_geo_coord == 1` (lift 1,0 contra o CNEFE nacional), então precisão de coordenada não explica.
+Níveis 5 e 6 têm lift 40× e 260× — confirmação independente do corte INV-9. **Nível 2 tem zero
+rejeições** em 6 M de endereços, sem explicação nos dados. Concentrado: RR tem 415 rejeições por
+100 mil (nacional 6,2; DF zero, SP 18 em 21 M), 10 municípios respondem por 25 %, e 31 dos 587
+setores têm 100 % dos endereços rejeitados. Relatório e scripts:
+`quality_reports/issues/2026-09-14_pontos-rejeitados-step1/`.
+
+[LEARN:pipeline] **O teto de 1 km é política, não uma quebra nos dados.** 9,16 % dos pontos do
+step 1 caem fora do seu setor, mas a massa está a menos de 10 m (precisão de borda) e a cauda decai
+suavemente: o mesmo corte a 500 m rejeitaria 19.234 endereços, a 2 km rejeitaria 2.214. Qualquer
+número citado como "quantos pontos são ruins" precisa vir com o teto ao lado.
+
+[LEARN:pipeline] **`cod_setor = NA` interage com o filtro INV-9.** Sem setor não há `area_km2`, logo
+`cnefe[nv_geo_coord <= 4 | (nv_geo_coord %in% 5:6 & area_km2 <= 0.1)]` (`agregacao.R:70`) avalia `NA`
+e o `data.table` **descarta** a linha. Em RR isso atinge **212 dos 959** (os de `nv_geo_coord` 5–6);
+os outros 747 (`nv_geo_coord <= 4`) sobrevivem e agregam com `cod_setor` `NA`. O descarte é
+defensável — coordenada imprecisa **e** setor rejeitado — mas é efeito colateral de propagação de
+`NA`, não escolha explícita no código.
+
+[LEARN:env] `duckspatial` **não expõe ponto-mais-próximo** (tem `ddbs_within`, `ddbs_boundary`,
+`ddbs_union_agg(by=)`, `ddbs_x`/`ddbs_y`, mas nada de `ST_ClosestPoint`). O snap é SQL duckdb sobre a
+mesma conexão. Use `ST_CoveredBy` (ponto na borda conta como dentro) e `ST_Distance_Sphere` (metros;
+`ST_Distance` em lon/lat devolveria graus).
 
 ## Performance
 

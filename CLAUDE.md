@@ -144,8 +144,8 @@ cod_setor, n_setor`.
 | `localidade` | `string` | ≈ neighbourhood |
 | `cep` | `string` | keep as string — leading zeros |
 | `numero` | `int32` | |
-| `logradouro` | `large_utf8` | |
-| `endereco_completo` | `large_utf8` | built by `adicionar_coluna_de_endereco()` |
+| `logradouro` | `large_utf8` | per-UF only — see the note on string types below |
+| `endereco_completo` | `large_utf8` | built by `adicionar_coluna_de_endereco()`; per-UF only |
 | `n_casos` | `int32` | `.N` — points aggregated |
 | `lon`, `lat` | `float` | rounded to **6 decimal places** before write |
 | `desvio_metros` | `float` | spatial dispersion **+ 6 m** |
@@ -153,6 +153,16 @@ cod_setor, n_setor`.
 | `n_setor` | `int16` | distinct tracts in the group |
 
 Written with `compression = "zstd"`, `compression_level = 22`.
+
+**The arrow string types apply to the per-UF aggregates only.** `schema_cnefe` is passed to `arrow`
+by `agregar_cnefe()` when writing `data/cnefe_agregados_particionados/`. The national tables in
+`data/cnefe_final_agregado_geocodebr/` are written by `unir_cnefe_agregado()` with duckdb
+`COPY ... TO ... (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 20)`, which does not emit the
+`ARROW:schema` metadata key — so there `logradouro` and `endereco_completo` read back as `string`,
+not `large_utf8`. This is expected, not drift: parquet has a single physical type for both
+(`BYTE_ARRAY`), the file bytes are identical, duckdb types both as `VARCHAR`, and duckdb's `VARCHAR`
+has no int32-offset ceiling. Do not "fix" it by changing `schema_cnefe` — that buys nothing and
+invalidates `agregacao`.
 
 ---
 
@@ -183,7 +193,7 @@ parquet I/O; `duckdb`/`duckplyr`/`duckspatial` for out-of-core queries; `sf`/`te
 `lwgeom` for geometry; `geobr` for census tracts; `enderecobr` for the address standard;
 `ipeadatalake` for CNEFE input (IPEA-internal); `piggyback` for releases.
 
-**This machine:** Windows Server 2022, R 4.6.0 (`Rscript` on PATH), Git Bash, quarto.
+**This machine:** Windows Server 2022, R 4.5.1 (`Rscript` on PATH), Git Bash. **`quarto` is not on PATH** — see MEMORY.md for the usable binary.
 **No Python of any kind is installed** — no hook, script or skill may depend on it.
 
 ---

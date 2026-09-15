@@ -14,12 +14,20 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
     unique() |>
     data.table::setDT()
 
-  # atualiza info de setores
+  # atualiza info de setores e traz as coordenadas ja ajustadas
+  # lon/lat vem de identificar_setores(), nao de padronizar_cnefe(): la os pontos
+  # que caiam fora do seu setor foram deslocados para a borda do poligono. enderecos
+  # sem correspondencia em setores mantem a coordenada original de padronizacao.
   cnefe[
     setores,
     on = c(code_address = "code_address"),
-    cod_setor := i.code_sector
+    `:=`(cod_setor = i.code_sector, lon = i.lon, lat = i.lat, dist_metros = i.dist_metros)
   ]
+
+  # dropa pontos a mais de 1 Km do seu setor
+  cnefe <- cnefe[dist_metros < 1000]
+  cnefe[, dist_metros := NULL]
+
 
   # traz info da area dps setores de 22
   cnefe[
@@ -128,7 +136,11 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
           desvio_metros = resumo$desvio,
           # NA quando o grupo abrange mais de um setor censitário (INV-7)
           cod_setor = if (n_setores_grupo == 1L) setores_grupo else NA_real_,
-          n_setor = n_setores_grupo
+          # cod_setor NA tem duas causas distintas e o consumidor precisa
+          # diferenciar: n_setor > 1 = o grupo abrange mais de um setor (INV-7);
+          # n_setor = 0 = nenhum ponto do grupo tem setor, porque identificar_setores()
+          # rejeitou a atribuicao por estar a mais de 1 km do poligono.
+          n_setor = if (all(is.na(setores_grupo))) 0L else n_setores_grupo
         )
       },
       by = colunas_agregacao
@@ -180,7 +192,7 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
       lat = arrow::float(),
       desvio_metros = arrow::float(),
       cod_setor = arrow::int64(),
-      n_setor = arrow::int16()
+      n_setor = arrow::int32()
     )
 
     schema_arquivo <- schema_cnefe[

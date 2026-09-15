@@ -205,7 +205,7 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
     lat = arrow::float64(),
     code_address = arrow::int32(),
     code_tract_cnefe = arrow::float64(),
-    nv_geo_coord = arrow::int8()
+    nv_geo_coord = arrow::int16()
   )
 
   cnefe_arrow <- arrow::as_arrow_table(cnefe, schema = schema_cnefe)

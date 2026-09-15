@@ -36,7 +36,7 @@ unir_cnefe_agregado <- function(arqs_agregados, versao_dados) {
       )
 
       # o sorting é descendente para estado. Isso porque os estados maiores/mais
-      # populosos começam com lestras finais do alfabeto (com algumas exceções)
+      # populosos começam com letras finais do alfabeto (com algumas exceções)
       order_sql <- paste(
         ifelse(order_cols == "estado",
                "estado DESC",

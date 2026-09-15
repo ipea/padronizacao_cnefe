@@ -1,0 +1,411 @@
+---
+title: "Pontos do CNEFE que caem fora do setor censitário atribuído"
+format:
+  gfm: default
+  html:
+    toc: true
+    toc-depth: 2
+    theme: cosmo
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+suppressPackageStartupMessages({
+  library(data.table)
+  library(ggplot2)
+})
+
+# cache compartilhado entre os formatos. por padrao o knitr usa _cache/<formato>/,
+# o que faria a medicao (~20 min) rodar uma vez para o gfm e outra para o html.
+knitr::opts_chunk$set(cache.path = "_cache/")
+
+# o .qmd renderiza a partir da propria pasta; tudo que ele le esta na raiz do repo
+REPO    <- "../../../"
+MALHA   <- file.path(REPO, "data/census_tracts_2022.parquet")
+DIR_REL <- file.path(REPO, "data/relacao_endereco_setor/2022")
+DIR_PAD <- file.path(REPO, "data/cnefe_padrao_geocodebr/2022/v0.5.0/microdados")
+
+fmt <- function(x) formatC(x, format = "d", big.mark = ".")
+pct <- function(x) sprintf("%.2f%%", x)
+m   <- function(x) sprintf("%.1f", x)
+```
+
+Este documento **é** a análise: o código que produz os números está embutido abaixo e roda no
+render. Não existe script separado nem tabela copiada à mão, de modo que texto e resultado não
+podem sair de sincronia.
+
+## O problema
+
+`identificar_setores()` atribui um setor censitário de 2022 a cada endereço do CNEFE em cinco
+tentativas sucessivas, e nem todas garantem contenção geométrica:
+
+- **tentativas 1 e 2** herdam o código de setor declarado pelo próprio CNEFE, nunca verificado
+  contra a geometria;
+- **tentativa 5** atribui o setor *mais próximo* dentro do município, isto é, por proximidade e
+  não por contenção;
+- **tentativa 4** é a única que atribui por contenção (`ST_Within`) e, por construção, não pode
+  produzir ponto fora.
+
+O resultado é que parte dos endereços termina com um `code_sector` cujo polígono não contém o
+ponto. Este documento mede quantos são, a que distância estão, e como isso varia por
+`nv_geo_coord` e pela origem do setor.
+
+## A medição
+
+A medição **reaproveita a função de produção** com o teto de distância desligado, para que toda
+distância seja registrada e nenhum ponto seja rejeitado. Reaproveitar em vez de reescrever é
+deliberado: se a medição divergisse da produção, o documento deixaria de descrever o pipeline real.
+
+O chunk abaixo é o cálculo inteiro. Ele é **cacheado**: editar o texto deste relatório não
+recomputa os ~106 milhões de pontos; mudar o código do chunk invalida o cache automaticamente.
+
+```{r}
+#| label: medicao
+#| echo: true
+#| cache: true
+source(file.path(REPO, "R/identificacao_setor.R"))
+
+# bins log-espacados de 1 mm a 100 km, 20 por decada. somar histogramas entre UFs
+# eh exato, o que evita guardar ~10^8 distancias so para desenhar uma densidade.
+BINS <- 10^seq(-3, 5, by = 0.05)
+
+# a funcao de producao recebe um teto; aqui queremos medicao pura, sem politica.
+# numero finito enorme em vez de Inf porque o valor vai interpolado no SQL e o
+# duckdb nao aceita o literal `Inf`.
+SEM_TETO <- 1e12
+
+# --- cobertura: descoberta, nunca presumida ---------------------------------
+descobrir_ufs <- function() {
+  todas <- enderecobr::codigos_estados
+  todas$sigla <- enderecobr::padronizar_estados(todas$codigo_estado, formato = "sigla")
+  todas$codigo_estado <- as.integer(todas$codigo_estado)
+
+  arq_rel <- list.files(DIR_REL, pattern = "[.]parquet$", full.names = TRUE)
+  uf_rel  <- as.integer(substr(basename(arq_rel), 1, 2))
+  sigla_pad <- sub("^estado=", "", basename(list.dirs(DIR_PAD, recursive = FALSE)))
+
+  todas$disponivel <- todas$codigo_estado %in% uf_rel & todas$sigla %in% sigla_pad
+  todas
+}
+
+# --- uma UF por vez: mede, agrega, descarta os pontos ------------------------
+medir_uf <- function(codigo_uf, sigla) {
+  rel <- arrow::read_parquet(
+    file.path(DIR_REL, sprintf("%d_%s.parquet", codigo_uf, sigla))
+  )
+  pad <- unique(arrow::read_parquet(
+    file.path(DIR_PAD, sprintf("estado=%s", sigla), "part-0.parquet"),
+    col_select = c("code_address", "lon", "lat", "nv_geo_coord")
+  ))
+
+  # mede contra a atribuicao ORIGINAL: quando o setor foi rejeitado por distancia,
+  # o codigo descartado sobrevive em code_sector_rejeitado. sem isso a medicao
+  # ficaria posterior a politica e subestimaria o problema.
+  rel[["code_sector"]] <- data.table::fifelse(
+    is.na(rel[["code_sector"]]), rel[["code_sector_rejeitado"]], rel[["code_sector"]]
+  )
+  # rel tambem traz lon/lat JA AJUSTADOS pelo snap; descartamos para medir a
+  # partir da coordenada ORIGINAL, senao o deslocamento mediria zero.
+  rel <- rel[, c("code_address", "code_sector", "step")]
+
+  df <- dplyr::left_join(rel, pad, by = "code_address")
+  df <- df[!is.na(df$lon), ]
+
+  setores <- duckspatial::ddbs_open_dataset(MALHA) |>
+    dplyr::filter(code_state == codigo_uf) |>
+    duckspatial::ddbs_collect()
+
+  con <- duckspatial::ddbs_create_conn("tempdir")
+  on.exit(duckdb::dbDisconnect(con), add = TRUE)
+  duckspatial::ddbs_write_table(con, setores, "setores", overwrite = TRUE, quiet = TRUE)
+
+  res <- suppressWarnings(
+    ajustar_pontos_fora_do_setor(df, con, "setores", dist_max_metros = SEM_TETO)
+  )
+  res <- data.table::as.data.table(res)
+  res[, uf := sigla]
+  res[, origem_setor := data.table::fifelse(step %in% 1:2, "original", "corrigido")]
+  res[]
+}
+
+ufs  <- descobrir_ufs()
+disp <- ufs[ufs$disponivel, ]
+
+lista_resumo <- vector("list", nrow(disp))
+lista_hist   <- vector("list", nrow(disp))
+
+for (i in seq_len(nrow(disp))) {
+  res <- medir_uf(disp$codigo_estado[i], disp$sigla[i])
+
+  lista_resumo[[i]] <- res[, .(
+    n_pontos    = .N,
+    n_fora      = sum(ajustado, na.rm = TRUE),
+    n_acima_1km = sum(dist_metros > 1000, na.rm = TRUE)
+  ), by = .(uf, nv_geo_coord, step, origem_setor)]
+
+  fora <- res[ajustado == TRUE & dist_metros > 0]
+  if (nrow(fora) > 0) {
+    idx <- findInterval(fora[["dist_metros"]], BINS)
+    idx[idx < 1L] <- 1L          # abaixo de 1 mm cai no primeiro bin
+    fora[, bin := BINS[idx]]
+    lista_hist[[i]] <- fora[, .(n = .N), by = .(uf, nv_geo_coord, origem_setor, bin)]
+  }
+  rm(res, fora); invisible(gc())
+}
+
+resumo <- rbindlist(lista_resumo)
+hist   <- rbindlist(lista_hist)
+cob    <- as.data.table(ufs)[, .(codigo_estado, sigla, disponivel)]
+```
+
+```{r}
+#| label: derivados
+n_tot  <- sum(resumo$n_pontos)
+n_fora <- sum(resumo$n_fora)
+ufs_ok <- cob[disponivel == TRUE]
+
+faltantes <- cob[disponivel == FALSE]$sigla
+banner <- if (length(faltantes) == 0) {
+  sprintf(paste("> **Cobertura: %d de %d UFs — nacional e completa.**",
+                "Os números abaixo valem para o país inteiro."),
+          nrow(ufs_ok), nrow(cob))
+} else {
+  sprintf(paste("> **Cobertura: %d de %d UFs** — %s.\n>",
+                "Estes números **não representam o país**: faltam %d UF(s) (%s).",
+                "Remedir depois da execução nacional."),
+          nrow(ufs_ok), nrow(cob), paste(ufs_ok$sigla, collapse = ", "),
+          length(faltantes), paste(faltantes, collapse = ", "))
+}
+```
+
+`r banner`
+
+## Resumo
+
+De **`r fmt(n_tot)`** endereços medidos, **`r fmt(n_fora)`** (`r pct(100*n_fora/n_tot)`) caem
+**fora** do polígono do setor censitário que lhes foi atribuído.
+
+```{r}
+#| label: t1
+d <- hist[, .(n = sum(n)), by = bin][order(bin)]
+d[, acum := cumsum(n) / sum(n)]
+q <- function(p) d[acum >= p][1]$bin
+knitr::kable(
+  data.table(
+    Métrica = c("Endereços medidos", "Fora do setor", "% fora",
+                "Mediana da distância", "p90 da distância", "p99 da distância",
+                "Acima de 1 km"),
+    Valor = c(fmt(n_tot), fmt(n_fora), pct(100*n_fora/n_tot),
+              paste0(m(q(.50)), " m"), paste0(m(q(.90)), " m"), paste0(m(q(.99)), " m"),
+              fmt(sum(resumo$n_acima_1km)))
+  )
+)
+```
+
+Os quantis vêm do histograma log-binado, logo têm a resolução do bin (20 bins por década,
+~12 % de largura relativa).
+
+## Resultados por `nv_geo_coord`
+
+```{r}
+#| label: t2
+t2 <- resumo[, .(n_pontos = sum(n_pontos), n_fora = sum(n_fora)),
+             by = nv_geo_coord][order(nv_geo_coord)]
+t2[, pct_fora := pct(100*n_fora/n_pontos)]
+t2[, n_pontos := fmt(n_pontos)][, n_fora := fmt(n_fora)]
+knitr::kable(t2, col.names = c("nv_geo_coord", "endereços", "fora", "% fora"))
+```
+
+O repositório documenta apenas dois níveis (`R/agregacao.R:62-68`): **5 = localidade**
+(semelhante a bairro) e **6 = setor censitário**. Os níveis 1–4 são mais precisos; a definição
+está na documentação do CNEFE e não é reproduzida aqui para não inventar semântica.
+
+```{r}
+#| label: leitura-niveis
+taxa <- function(niveis, origem = NULL) {
+  x <- resumo[nv_geo_coord %in% niveis]
+  if (!is.null(origem)) x <- x[origem_setor == origem]
+  pct(100 * sum(x$n_fora) / sum(x$n_pontos))
+}
+pior <- resumo[, .(n = sum(n_pontos), f = sum(n_fora)), by = nv_geo_coord]
+pior[, p := 100 * f / n]
+nivel_pior <- pior[which.max(p)]
+share_56 <- sprintf("%.2f %%", 100 * sum(resumo$n_pontos[resumo$nv_geo_coord %in% 5:6]) /
+                                 sum(resumo$n_pontos))
+```
+
+**O nível mais problemático é o `r nivel_pior$nv_geo_coord`, com `r pct(nivel_pior$p)` dos pontos
+fora do setor** — acima da média de `r taxa(1:6)`. Os níveis 5 e 6, embora conceitualmente os mais
+interessantes, somam apenas `r share_56` dos endereços e não dominam o quadro nacional.
+
+O padrão que **atravessa todos os níveis** é a origem do setor: a taxa de "fora" é bem maior quando
+o código vem do CNEFE (`r taxa(1:6, "original")` no conjunto) do que quando o pipeline o recuperou
+geometricamente (`r taxa(1:6, "corrigido")`). É o mesmo achado da tabela por `step`, por outro ângulo.
+
+O nível 6 mantém o argumento mais limpo, ainda que em magnitude pequena. Um ponto de nível 6 **é** o
+centróide do próprio setor, logo deveria estar dentro dele por construção. Ele aparece fora em
+`r taxa(6, "original")` dos casos quando o setor é o declarado pelo CNEFE e em
+**`r taxa(6, "corrigido")`** quando o setor foi recuperado pelo pipeline. Um ponto não pode estar
+fora do centróide de si mesmo: essa diferença mede **código de setor errado**, não coordenada
+imprecisa.
+
+> **Nota de escala.** Uma versão anterior deste documento, rodada só com RO, AC, AM, RR e PA,
+> apontava o nível 5 como o grande destaque (quase metade dos pontos fora). Isso **não se sustenta
+> nacionalmente**: aquelas cinco UFs não eram representativas.
+
+## Resultados por tentativa (`step`)
+
+```{r}
+#| label: t3
+t3 <- resumo[, .(n_pontos = sum(n_pontos), n_fora = sum(n_fora)),
+             by = .(step, origem_setor)][order(step)]
+t3[, pct_fora := pct(100*n_fora/n_pontos)]
+t3[, n_pontos := fmt(n_pontos)][, n_fora := fmt(n_fora)]
+knitr::kable(t3, col.names = c("step", "origem do setor", "endereços", "fora", "% fora"))
+```
+
+```{r}
+#| label: check-step4
+s4 <- resumo[step == 4, sum(n_fora)]
+veredito <- if (s4 == 0) "Confere." else "NAO confere: o defeito esta na medicao, nao nos dados."
+```
+
+**Dois controles estruturais, ambos confirmados.** O step 4 atribui por contenção, então tem de dar
+0 % fora — medido: **`r s4` pontos fora**. `r veredito` No extremo oposto, o step 5 dá **100 % fora**,
+e isso também é esperado por construção: ele só roda para pontos que não caíram em polígono nenhum.
+Os dois números testam a medição, não são achado sobre os dados.
+
+## Cruzamento `nv_geo_coord` × origem do setor
+
+```{r}
+#| label: t4
+w <- resumo[, .(n = sum(n_pontos), n_fora = sum(n_fora)), by = .(nv_geo_coord, origem_setor)]
+t4 <- dcast(w, nv_geo_coord ~ origem_setor, value.var = c("n", "n_fora"), fill = 0)
+cols <- setdiff(names(t4), "nv_geo_coord")
+t4[, (cols) := lapply(.SD, function(x) fifelse(is.na(x), 0, as.numeric(x))), .SDcols = cols]
+t4[, pct_original  := pct(100*n_fora_original /pmax(n_original, 1))]
+t4[, pct_corrigido := pct(100*n_fora_corrigido/pmax(n_corrigido, 1))]
+knitr::kable(t4[, .(nv_geo_coord, pct_original, pct_corrigido)],
+             col.names = c("nv_geo_coord", "% fora (setor original)", "% fora (setor corrigido)"))
+```
+
+## Resultados por UF
+
+```{r}
+#| label: t5
+t5 <- resumo[, .(n_pontos = sum(n_pontos), n_fora = sum(n_fora),
+                 acima_1km = sum(n_acima_1km)), by = uf]
+t5[, ord := 100*n_fora/n_pontos]
+setorder(t5, -ord)
+t5[, pct_fora := pct(ord)][, ord := NULL]
+t5[, n_pontos := fmt(n_pontos)][, n_fora := fmt(n_fora)][, acima_1km := fmt(acima_1km)]
+knitr::kable(t5, col.names = c("UF", "endereços", "fora", "acima de 1 km", "% fora"))
+```
+
+## Distribuição da distância
+
+```{r}
+#| label: fig
+#| fig-width: 9
+#| fig-height: 5
+h <- hist[, .(n = sum(n)), by = .(bin, origem_setor)]
+h[, prop := n / sum(n), by = origem_setor]
+quebras <- c(0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000, 100000)
+rot <- c("1 mm", "1 cm", "10 cm", "1 m", "10 m", "100 m", "1 km", "10 km", "100 km")
+
+p <- ggplot(h, aes(bin, prop, fill = origem_setor, colour = origem_setor)) +
+  geom_area(alpha = .40, position = "identity", linewidth = .6) +
+  geom_vline(xintercept = 1000, linetype = "dashed", colour = "#B2182B", linewidth = .4) +
+  annotate("text", x = 1000, y = Inf, vjust = 1.7, hjust = 1.06,
+           label = "teto de 1 km", colour = "#B2182B", size = 3) +
+  scale_x_log10(breaks = quebras, labels = rot) +
+  scale_fill_manual(values = c(original = "#2C7FB8", corrigido = "#D95F0E")) +
+  scale_colour_manual(values = c(original = "#08519C", corrigido = "#993404")) +
+  labs(
+    title = "Distância até o setor, dos pontos que caem fora dele",
+    subtitle = paste0(
+      if (nrow(ufs_ok) == nrow(cob)) paste0("Brasil, ", nrow(ufs_ok), " UFs")
+      else paste0(nrow(ufs_ok), " UFs (", paste(ufs_ok$sigla, collapse = ", "), ")"),
+      " — ", fmt(n_fora), " pontos fora do setor"),
+    x = "Distância até o setor (escala log)", y = "Proporção dos pontos fora",
+    fill = "Origem do setor", colour = "Origem do setor"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 12),
+        plot.subtitle = element_text(colour = "grey30"),
+        panel.grid.minor = element_blank(),
+        legend.position = "top")
+
+dir.create("figuras", showWarnings = FALSE)
+ggsave("figuras/dist_metros_densidade.png", p, width = 9, height = 5, dpi = 150, bg = "white")
+p
+```
+
+## Consequência conhecida: interação com o filtro INV-9
+
+Quando o setor é descartado (`code_sector = NA`, política acima de 1 km) não existe `area_km2`, e o
+filtro de qualidade de coordenada em `R/agregacao.R:70` —
+
+```r
+cnefe[nv_geo_coord <= 4 | (nv_geo_coord %in% 5:6 & area_km2 <= 0.1)]
+```
+
+— avalia `NA` para os níveis 5 e 6, e o `data.table` **descarta** a linha.
+
+```{r}
+#| label: inv9
+rej <- resumo[, .(acima = sum(n_acima_1km)), by = nv_geo_coord]
+rej_total <- sum(rej$acima)
+rej_56    <- sum(rej$acima[rej$nv_geo_coord %in% 5:6])
+rej_6     <- sum(rej$acima[rej$nv_geo_coord == 6])
+```
+
+No país, `r fmt(rej_total)` pontos estão acima de 1 km e têm o setor rejeitado. Desses,
+**`r fmt(rej_56)`** são de `nv_geo_coord` 5 ou 6 e portanto **somem da agregação** — e
+`r fmt(rej_6)` deles são de nível 6, justamente o caso em que "fora do setor" significa código
+errado. Os demais `r fmt(rej_total - rej_56)` sobrevivem e agregam com `cod_setor` `NA`. O descarte
+é defensável — coordenada imprecisa **e** setor rejeitado — mas é efeito colateral de propagação de
+`NA`, não escolha explícita no código.
+
+## Como reproduzir
+
+```bash
+quarto render quality_reports/issues/2026-09-10_pontos-fora-do-setor/pontos-fora-do-setor.qmd
+```
+
+Um comando só: a medição está neste documento. Ele lê **apenas** parquets já gravados em `data/`,
+não acessa a rede do IPEA e não roda o pipeline — mas exige que `census_tracts_2022`,
+`padronizacao` e `identificacao_setor` já tenham rodado para as UFs de interesse. `agregacao` e
+`uniao_agregados` **não** são necessários.
+
+O chunk `medicao` é cacheado: para forçar recálculo, apague
+`pontos-fora-do-setor_cache/`.
+
+## Limitações
+
+```{r}
+#| label: malha
+ct <- arrow::read_parquet(MALHA, col_select = "code_tract")
+malha_linhas  <- nrow(ct)
+malha_setores <- length(unique(ct$code_tract))
+malha_ok      <- malha_linhas == malha_setores
+rm(ct); invisible(gc())
+```
+
+- Cobertura de `r nrow(ufs_ok)` de `r nrow(cob)` UFs (ver aviso no topo).
+- Malha de setores conferida no render: **`r fmt(malha_linhas)` linhas para `r fmt(malha_setores)`
+  setores distintos**
+  `r if (malha_ok) "— uma linha por setor, como deve ser." else sprintf("— ATENCAO: %s linhas a mais que setores.", fmt(malha_linhas - malha_setores))`
+  Até 2026-09-10 a malha trazia 472.778 linhas para os mesmos 468.097 setores (914 setores
+  multipart divididos por parte); a correção do `geobr` eliminou isso. De todo modo a medição
+  dissolve as partes por `code_tract` antes de testar contenção, então o resultado não dependia
+  dessa correção.
+- A comparação "antes e depois da malha corrigida" foi feita apenas nas 5 UFs do Norte
+  (2026-09-10), onde as contagens ficaram idênticas. **Não** foi refeita nacionalmente.
+- Quantis vindos do histograma log-binado, não das distâncias brutas.
+- `versao_dados` = v0.5.0.

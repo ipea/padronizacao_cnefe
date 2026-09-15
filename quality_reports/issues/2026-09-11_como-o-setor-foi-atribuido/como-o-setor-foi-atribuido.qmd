@@ -1,0 +1,264 @@
+---
+title: "Como o setor censitário foi atribuído a cada endereço do CNEFE"
+format:
+  gfm: default
+  html:
+    toc: true
+    toc-depth: 2
+    theme: cosmo
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+suppressPackageStartupMessages({
+  library(data.table)
+  library(ggplot2)
+})
+
+# cache compartilhado entre os formatos (ver nota no outro relatorio)
+knitr::opts_chunk$set(cache.path = "_cache/")
+
+REPO    <- "../../../"
+DIR_REL <- file.path(REPO, "data/relacao_endereco_setor/2022")
+
+fmt <- function(x) formatC(x, format = "d", big.mark = ".")
+pct <- function(x) sprintf("%.2f%%", x)
+```
+
+Este documento **é** a análise: o código que produz os números roda no render, e não há tabela
+copiada à mão. Companheiro de [`pontos-fora-do-setor`](../2026-09-10_pontos-fora-do-setor/pontos-fora-do-setor.md),
+que mede a *qualidade* da atribuição; aqui medimos a *origem* dela.
+
+## A pergunta
+
+`identificar_setores()` tenta cinco caminhos sucessivos para descobrir a que setor censitário de
+2022 pertence cada endereço do CNEFE. Cada endereço é resolvido pelo **primeiro** caminho que
+funciona, e o caminho usado fica registrado na coluna `step`. A pergunta deste relatório é simples:
+**quantos endereços cada caminho resolveu?**
+
+| `step` | o que é | natureza |
+|---|---|---|
+| 1 | o código de setor que o CNEFE já traz **é** um código válido de 2022 | tabular |
+| 2 | o código do CNEFE é de 2010 e o crosswalk oficial leva a **um único** setor de 2022 | tabular |
+| 3 | o código de 2010 virou **vários** setores de 2022; escolhe-se o mais próximo | geométrica |
+| 4 | join espacial: o ponto cai **dentro** de um polígono de 2022 | geométrica |
+| 5 | o ponto não cai em polígono nenhum; pega-se o setor mais próximo no município | geométrica |
+
+Os dois primeiros confiam no que o CNEFE declara; os três últimos recuperam o setor a partir da
+geometria. A proporção entre esses dois blocos é a medida de quanto o pipeline depende da
+informação declarada.
+
+## A medição
+
+```{r}
+#| label: medicao
+#| echo: true
+#| cache: true
+todas <- enderecobr::codigos_estados
+todas$sigla <- enderecobr::padronizar_estados(todas$codigo_estado, formato = "sigla")
+todas$codigo_estado <- as.integer(todas$codigo_estado)
+
+arq <- list.files(DIR_REL, pattern = "[.]parquet$", full.names = TRUE)
+todas$disponivel <- todas$codigo_estado %in% as.integer(substr(basename(arq), 1, 2))
+
+# so precisamos de step e do setor final: nada de geometria aqui.
+#  - step            = qual tentativa resolveu o endereco
+#  - code_sector NA  = a atribuicao foi rejeitada depois, por estar a mais de 1 km
+ler_uf <- function(caminho) {
+  d <- arrow::read_parquet(caminho, col_select = c("step", "code_sector"))
+  data.table::setDT(d)
+  d[, .(n = .N, sem_setor_final = sum(is.na(code_sector))), by = step][
+    , uf := sub("^\\d+_", "", tools::file_path_sans_ext(basename(caminho)))][]
+}
+
+passos <- rbindlist(lapply(arq, ler_uf))
+cob    <- as.data.table(todas)[, .(codigo_estado, sigla, disponivel)]
+```
+
+```{r}
+#| label: derivados
+n_tot  <- sum(passos$n)
+ufs_ok <- cob[disponivel == TRUE]
+faltantes <- cob[disponivel == FALSE]$sigla
+
+banner <- if (length(faltantes) == 0) {
+  sprintf(paste("> **Cobertura: %d de %d UFs — nacional e completa.**",
+                "Os números abaixo valem para o país inteiro."),
+          nrow(ufs_ok), nrow(cob))
+} else {
+  sprintf(paste("> **Cobertura: %d de %d UFs** — %s.\n>",
+                "Estes números **não representam o país**: faltam %d UF(s) (%s)."),
+          nrow(ufs_ok), nrow(cob), paste(ufs_ok$sigla, collapse = ", "),
+          length(faltantes), paste(faltantes, collapse = ", "))
+}
+
+por_step <- passos[, .(n = sum(n), sem_setor = sum(sem_setor_final)), by = step][order(step)]
+por_step[, p := 100 * n / n_tot]
+
+tabular   <- por_step[step %in% 1:2, sum(n)]
+geometric <- por_step[step %in% 3:5, sum(n)]
+```
+
+`r banner`
+
+## Resumo
+
+```{r}
+#| label: t1
+t1 <- copy(por_step)
+t1[, natureza := fifelse(step %in% 1:2, "tabular", "geométrica")]
+t1[, caso := c("1 — código de 2022 já no CNEFE",
+               "2 — código de 2010, crosswalk 1:1",
+               "3 — código de 2010, crosswalk 1:N, mais próximo",
+               "4 — join espacial (dentro do polígono)",
+               "5 — mais próximo no município")[step]]
+knitr::kable(
+  t1[, .(caso, natureza, endereços = fmt(n), `% do total` = pct(p))],
+  align = c("l", "l", "r", "r")
+)
+```
+
+De **`r fmt(n_tot)`** endereços, **`r pct(100*tabular/n_tot)`** foram resolvidos pelos dois
+caminhos tabulares (casos 1 e 2) e **`r pct(100*geometric/n_tot)`** exigiram recuperação
+geométrica (casos 3 a 5).
+
+```{r}
+#| label: leitura
+p1 <- por_step[step == 1]$p
+p5 <- por_step[step == 5]$n
+p34 <- por_step[step %in% 3:4, sum(n)]
+```
+
+**O caso 1 domina**: `r pct(p1)` dos endereços já trazem no CNEFE um código de setor válido de
+2022. Isso é o que torna o pipeline viável — a alternativa seria um teste ponto-em-polígono para
+todos os `r fmt(n_tot)` endereços.
+
+O caso 2 é pequeno, o que indica que **códigos de 2010 sobrevivendo no CNEFE são raros**. O peso da
+recuperação geométrica está nos casos 3 e 4 (`r fmt(p34)` endereços juntos).
+
+O caso 5 é residual: **`r fmt(p5)` endereços** em todo o país não caíram em nenhum polígono e
+precisaram do setor mais próximo do município. É o caminho menos confiável — atribui por
+proximidade, não por contenção — e felizmente quase não é usado.
+
+## Nem toda atribuição sobrevive
+
+Depois de atribuir o setor, `identificar_setores()` compara o ponto com o polígono e **descarta a
+atribuição** quando o ponto está a mais de 1 km dele: `code_sector` vira `NA` e o código descartado
+fica guardado em `code_sector_rejeitado`. O caso que resolveu o endereço não diz, portanto, que a
+atribuição foi mantida.
+
+```{r}
+#| label: t2
+t2 <- por_step[, .(step, endereços = fmt(n),
+                   rejeitados = fmt(sem_setor),
+                   `% rejeitado` = pct(100 * sem_setor / n))]
+knitr::kable(t2, align = c("r", "r", "r", "r"))
+```
+
+```{r}
+#| label: leitura-rej
+rej_tot <- sum(por_step$sem_setor)
+```
+
+No total, **`r fmt(rej_tot)`** endereços (`r pct(100*rej_tot/n_tot)`) terminam sem setor. A
+distribuição por caso importa: uma taxa alta de rejeição num caso indica que aquele caminho estava
+produzindo atribuições ruins, não apenas poucas.
+
+## Por UF
+
+```{r}
+#| label: t3
+w <- dcast(passos[, .(n = sum(n)), by = .(uf, step)], uf ~ step,
+           value.var = "n", fill = 0)
+setnames(w, as.character(1:5), paste0("caso", 1:5), skip_absent = TRUE)
+for (j in paste0("caso", 1:5)) if (!j %in% names(w)) w[, (j) := 0]
+w[, total := caso1 + caso2 + caso3 + caso4 + caso5]
+w[, geom := 100 * (caso3 + caso4 + caso5) / total]
+setorder(w, -geom)
+knitr::kable(
+  w[, .(UF = uf, total = fmt(total), caso1 = fmt(caso1), caso2 = fmt(caso2),
+        caso3 = fmt(caso3), caso4 = fmt(caso4), caso5 = fmt(caso5),
+        `% geométrica` = pct(geom))],
+  align = c("l", rep("r", 7))
+)
+```
+
+```{r}
+#| label: leitura-uf
+mais <- w[1]; menos <- w[.N]
+```
+
+A dependência de recuperação geométrica varia bastante: de `r pct(menos$geom)` em
+`r menos$uf` a `r pct(mais$geom)` em `r mais$uf`. Onde essa fração é alta, o código de setor
+declarado no CNEFE está menos utilizável.
+
+## Distribuição
+
+```{r}
+#| label: fig
+#| fig-width: 9
+#| fig-height: 6
+long <- melt(w[, c("uf", paste0("caso", 1:5)), with = FALSE],
+             id.vars = "uf", variable.name = "caso", value.name = "n")
+long[, prop := 100 * n / sum(n), by = uf]
+# ggplot desenha o primeiro nivel embaixo; invertemos para a UF mais dependente
+# de recuperacao geometrica aparecer no topo, como na tabela acima
+long[, uf := factor(uf, levels = rev(w$uf))]
+
+cores <- c(caso1 = "#2C7FB8", caso2 = "#7FCDBB", caso3 = "#FEC44F",
+           caso4 = "#D95F0E", caso5 = "#B2182B")
+
+p <- ggplot(long, aes(prop, uf, fill = caso)) +
+  geom_col(width = .78) +
+  scale_fill_manual(values = cores,
+                    labels = c("1 — código 2022 no CNEFE", "2 — crosswalk 1:1",
+                               "3 — crosswalk 1:N", "4 — join espacial",
+                               "5 — mais próximo")) +
+  scale_x_continuous(expand = expansion(mult = c(0, .01)),
+                     labels = function(x) paste0(x, "%")) +
+  labs(
+    title = "Como o setor censitário foi atribuído, por UF",
+    subtitle = paste0(
+      if (nrow(ufs_ok) == nrow(cob)) paste0("Brasil, ", nrow(ufs_ok), " UFs")
+      else paste0(nrow(ufs_ok), " UFs"),
+      " — ", fmt(n_tot), " endereços. Ordenado pela dependência de recuperação geométrica."),
+    x = NULL, y = NULL, fill = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 12),
+        plot.subtitle = element_text(colour = "grey30"),
+        panel.grid.major.y = element_blank(),
+        panel.grid.minor = element_blank(),
+        legend.position = "top") +
+  guides(fill = guide_legend(nrow = 2))
+
+dir.create("figuras", showWarnings = FALSE)
+ggsave("figuras/atribuicao_por_uf.png", p, width = 9, height = 6, dpi = 150, bg = "white")
+p
+```
+
+## Como reproduzir
+
+```bash
+quarto render quality_reports/issues/2026-09-11_como-o-setor-foi-atribuido/como-o-setor-foi-atribuido.qmd
+```
+
+Lê **apenas** `data/relacao_endereco_setor/`, que vem do target `identificacao_setor`. Não acessa a
+rede do IPEA, não roda o pipeline e não precisa de geometria — é o mais barato dos dois relatórios.
+
+O chunk `medicao` é cacheado. Se o pipeline for reexecutado, apague
+`como-o-setor-foi-atribuido_cache/` para forçar recálculo — o `knitr` invalida o cache quando o
+*código* muda, não quando os *dados* mudam.
+
+## Limitações
+
+- Cobertura de `r nrow(ufs_ok)` de `r nrow(cob)` UFs (ver aviso no topo).
+- `step` registra qual tentativa **resolveu** o endereço, não se a atribuição era correta. Para a
+  qualidade da atribuição, ver o relatório companheiro `pontos-fora-do-setor`.
+- Endereços sem coordenada não chegam a este estágio e portanto não aparecem aqui.
+- `versao_dados` = v0.5.0.

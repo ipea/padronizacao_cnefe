@@ -8,8 +8,8 @@ suppressPackageStartupMessages({
 # numero fixo de workers. freeCores() depende da carga da maquina no momento em que
 # _targets.R eh lido, entao o mesmo pipeline roda com um controller diferente a cada
 # execucao -- inclusive com 0 ou 1 worker quando a maquina esta ocupada.
-ncores <- 6L
-# ncores <- 1
+ncores <- floor(.40 * parallelly::freeCores()[1])
+# ncores <- 2  # limitado temporariamente para evitar rate-limit do FTP IBGE
 
 options(
   "piggyback.verbose" = TRUE,
@@ -77,7 +77,7 @@ list(
 
   tar_target(
     name = codigo_uf,
-    as.integer(enderecobr::codigos_estados$codigo_estado)[1:5],
+    as.integer(enderecobr::codigos_estados$codigo_estado),
     deployment = "main"
   ),
 
