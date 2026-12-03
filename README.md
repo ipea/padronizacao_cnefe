@@ -100,6 +100,15 @@ tar_visnetwork(targets_only = TRUE)
 
 <img src="figures/README-graph-updated-1.png" width="100%" />
 
+## Licença e citação
+
+O código deste repositório **e** os dados processados publicados nos seus
+*releases* (as tabelas parquet consumidas pelo `{geocodebr}`) estão disponíveis
+sob a [licença MIT](LICENSE.md), que permite o uso comercial. Os dados são
+derivados do CNEFE 2022, produzido pelo IBGE, que deve ser creditado como fonte
+original. Ao utilizar os dados, cite o pacote `{geocodebr}` conforme indicado na
+sua [documentação](https://github.com/ipeaGIT/geocodebr/).
+
 ## Ambiente de trabalho
 
 <details>
