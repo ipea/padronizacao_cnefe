@@ -1,6 +1,7 @@
 # codigo_uf <- tar_read(codigo_uf)[[1]]
 # versao_dados <- tar_read(versao_dados)
 padronizar_cnefe <- function(codigo_uf, versao_dados) {
+  data.table::setDTthreads(1)
   
   colunas_a_manter <- c(
     "code_address", # identificador
@@ -72,40 +73,48 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
   # de 2024 que refez RO); o schema de saida e a agregacao esperam int32. 7 digitos.
   cnefe[, code_muni := as.integer(code_muni)]
 
-  cnefe[nwords_titulo == 1, comeco_logr := stringr::word(nom_seglogr, 1, 1)]
-  cnefe[nwords_titulo == 2, comeco_logr := stringr::word(nom_seglogr, 1, 2)]
-  cnefe[nwords_titulo == 3, comeco_logr := stringr::word(nom_seglogr, 1, 3)]
-  cnefe[nom_titulo_seglogr == comeco_logr, juntar := FALSE]
-  cnefe[nwords_titulo == 0, juntar := FALSE]
-  cnefe[is.na(juntar), juntar := TRUE]
+  # a construcao do nome do logradouro abaixo eh uma funcao pura das tres strings
+  # (tipo, titulo, nome) e de nwords_titulo, que deriva do titulo. o CNEFE tem
+  # dezenas de milhoes de linhas mas poucas centenas de milhares de combinacoes
+  # distintas, e stringr::word() custa ~20 us por linha: calculamos sobre as
+  # combinacoes unicas e trazemos o resultado de volta por join. resultado
+  # identico ao calculo linha a linha.
+  chaves_logr <- unique(cnefe[,
+    .(nom_tipo_seglogr, nom_titulo_seglogr, nom_seglogr, nwords_titulo)
+  ])
 
-  cnefe[,
+  chaves_logr[nwords_titulo == 1, comeco_logr := stringr::word(nom_seglogr, 1, 1)]
+  chaves_logr[nwords_titulo == 2, comeco_logr := stringr::word(nom_seglogr, 1, 2)]
+  chaves_logr[nwords_titulo == 3, comeco_logr := stringr::word(nom_seglogr, 1, 3)]
+  chaves_logr[nom_titulo_seglogr == comeco_logr, juntar := FALSE]
+  chaves_logr[nwords_titulo == 0, juntar := FALSE]
+  chaves_logr[is.na(juntar), juntar := TRUE]
+
+  chaves_logr[,
     nome_logradouro := ifelse(
       juntar,
       paste(nom_titulo_seglogr, nom_seglogr),
       nom_seglogr
     )
   ]
-  cnefe[, c("nom_titulo_seglogr", "nom_seglogr") := NULL]
-  cnefe[, c("nwords_titulo", "comeco_logr", "juntar") := NULL]
+  chaves_logr[, c("comeco_logr", "juntar") := NULL]
 
   # tambem pode acontecer do nome do logradouro incluir o tipo do logradouro.
   # dessa forma, fazemos um procedimento analogo ao feito acima, pra eliminar
   # eventuais redundâncias. no fim dessa sequência, atualizamos o nome do
   # logradouro para remover o tipo que estava embutido
 
-  cnefe[, nwords_tipo := stringr::str_count(nom_tipo_seglogr, "\\S+")]
+  chaves_logr[, nwords_tipo := stringr::str_count(nom_tipo_seglogr, "\\S+")]
 
-  cnefe[nwords_tipo == 1, comeco_logr := stringr::word(nome_logradouro, 1, 1)]
-  cnefe[nwords_tipo == 2, comeco_logr := stringr::word(nome_logradouro, 1, 2)]
-  cnefe[nwords_tipo == 3, comeco_logr := stringr::word(nome_logradouro, 1, 3)]
-  cnefe[nwords_tipo == 4, comeco_logr := stringr::word(nome_logradouro, 1, 4)]
-  cnefe[is.na(comeco_logr), comeco_logr := nome_logradouro]
-  cnefe[nom_tipo_seglogr == comeco_logr, juntar := FALSE]
-  cnefe[is.na(juntar), juntar := TRUE]
+  chaves_logr[nwords_tipo == 1, comeco_logr := stringr::word(nome_logradouro, 1, 1)]
+  chaves_logr[nwords_tipo == 2, comeco_logr := stringr::word(nome_logradouro, 1, 2)]
+  chaves_logr[nwords_tipo == 3, comeco_logr := stringr::word(nome_logradouro, 1, 3)]
+  chaves_logr[nwords_tipo == 4, comeco_logr := stringr::word(nome_logradouro, 1, 4)]
+  chaves_logr[is.na(comeco_logr), comeco_logr := nome_logradouro]
+  chaves_logr[nom_tipo_seglogr == comeco_logr, juntar := FALSE]
+  chaves_logr[is.na(juntar), juntar := TRUE]
 
-
-  cnefe[,
+  chaves_logr[,
     logradouro := ifelse(
       juntar,
       paste(nom_tipo_seglogr, nome_logradouro),
@@ -113,7 +122,7 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
     )
   ]
 
-  cnefe[
+  chaves_logr[
     juntar == FALSE,
     nome_logradouro := stringr::str_replace(
       nome_logradouro,
@@ -122,34 +131,44 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
     )
   ]
 
-  cnefe[, c("nwords_tipo", "comeco_logr", "juntar") := NULL]
-
+  chaves_logr[, c("nwords_tipo", "comeco_logr", "juntar") := NULL]
 
   # tipo de logradouro EDF (edificio) deve ficar vazio
   # cnefe[ logradouro %like% "EDF "]
   # camila, checar
-  cnefe[, logradouro := stringr::str_replace(
+  chaves_logr[, logradouro := stringr::str_replace(
     logradouro,
     pattern = "^EDF ",
     replacement = "")
   ]
 
   # camila, checar
-  cnefe[,
-        logradouro := enderecobr::padronizar_logradouros(logradouro)
-  ]
+  chaves_logr[, logradouro := enderecobr::padronizar_logradouros(logradouro)]
 
+  # traz nome_logradouro e logradouro de volta para as linhas (NA casa com NA no
+  # join do data.table, como no calculo linha a linha)
+  cnefe[
+    chaves_logr,
+    on = c("nom_tipo_seglogr", "nom_titulo_seglogr", "nom_seglogr", "nwords_titulo"),
+    `:=`(nome_logradouro = i.nome_logradouro, logradouro = i.logradouro)
+  ]
+  cnefe[, c("nom_titulo_seglogr", "nom_seglogr", "nwords_titulo") := NULL]
+
+  # as demais padronizacoes do enderecobr tambem sao funcoes puras de uma coluna
+  # e o pacote nao deduplica internamente: aplicamos aos valores unicos
   cnefe[,
-    estado := enderecobr::padronizar_estados(code_state, formato = "sigla")
+    estado := padronizar_unicos(code_state, enderecobr::padronizar_estados, formato = "sigla")
   ]
   cnefe[, code_state := NULL]
 
-  cnefe[, municipio := enderecobr::padronizar_municipios(code_muni)]
+  cnefe[, municipio := padronizar_unicos(code_muni, enderecobr::padronizar_municipios)]
 
-  cnefe[, cep := enderecobr::padronizar_ceps(cep)]
+  cnefe[, cep := padronizar_unicos(cep, enderecobr::padronizar_ceps)]
 
   # camila, checar
-  cnefe[, numero := enderecobr::padronizar_numeros(num_adress, formato = "integer")]
+  cnefe[,
+    numero := padronizar_unicos(num_adress, enderecobr::padronizar_numeros, formato = "integer")
+  ]
   cnefe[, num_adress := NULL]
 
   data.table::setnames(
@@ -159,7 +178,7 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
   )
 
   # camila, checar
-  cnefe[, localidade := enderecobr::padronizar_bairros(localidade)]
+  cnefe[, localidade := padronizar_unicos(localidade, enderecobr::padronizar_bairros)]
 
   # remove the last letter P from code_tract and convert to numeric
   cnefe[, code_tract_cnefe := stringr::str_remove(code_tract_cnefe, "P$")]
@@ -233,4 +252,12 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
   arrow::write_parquet(cnefe_arrow, arq_destino)
 
   return(arq_destino)
+}
+
+# aplica uma funcao de padronizacao do enderecobr aos valores unicos de x e devolve
+# o resultado alinhado a x. match() casa NA com NA, entao linhas com NA recebem o
+# mesmo valor que receberiam no calculo linha a linha.
+padronizar_unicos <- function(x, fun, ...) {
+  valores_unicos <- unique(x)
+  fun(valores_unicos, ...)[match(x, valores_unicos)]
 }

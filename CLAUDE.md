@@ -30,7 +30,7 @@ padronizacao_cnefe/
 ├── _targets.R             # Pipeline definition (the DAG)
 ├── _targets/              # targets metadata + object store
 ├── R/                     # All pipeline code (sourced by tar_source("./R"))
-├── data_raw/              # Small committed inputs (tracts_info.rds)
+├── data_raw/              # Small committed inputs (tracts_info.rds, crosswalk_setores_2010_2022.parquet); the IBGE xlsx is gitignored
 ├── data/                  # Pipeline outputs — gitignored
 ├── figures/               # DAG screenshots for the README
 ├── renv/ + renv.lock      # Dependency management
@@ -52,17 +52,19 @@ Defined in `_targets.R`, code in `R/`. Every target uses `format = "file"` and i
 
 | Target | Function (file) | Branching | Writes |
 |---|---|---|---|
-| `versao_dados` | literal (`"v0.5.0"`) | — | — |
+| `versao_dados` | literal (`"v0.6.0"`) | — | — |
 | `codigo_uf` | `enderecobr::codigos_estados` | — | — |
 | `census_tracts_2022` | `download_census_tracts()` (`R/download_census_tracts.R`) | — | `data/census_tracts_2022.parquet` |
-| `identificacao_setor` | `identificar_setores()` (`R/identificacao_setor.R`) | `map(codigo_uf)` | `data/relacao_endereco_setor/` |
+| `historico_setores` | `download_historico_setores()` (`R/download_historico_setores.R`) | — | `data_raw/Historico_formacao_Setores_Censitarios_2010_2022.xlsx` (gitignored) + `data_raw/crosswalk_setores_2010_2022.parquet` (committed) |
+| `identificacao_setor` | `identificar_setores()` (`R/identificacao_setor.R`) — 4 passos: código publicado → preliminar 2022 com contenção → `within` na UF → mais próximo no município | `map(codigo_uf)` | `data/relacao_endereco_setor/` |
 | `padronizacao` | `padronizar_cnefe()` (`R/padronizacao.R`) | `map(codigo_uf)` | `data/cnefe_padrao_geocodebr/` |
 | `agregacao` | `agregar_cnefe()` (`R/agregacao.R`) | `map(padronizacao, identificacao_setor)` | `data/cnefe_agregados_particionados/` |
 | `uniao_agregados` | `unir_cnefe_agregado()` (`R/uniao_agregados.R`) | — | `data/cnefe_final_agregado_geocodebr/` |
 | `upload` | `upload_arquivos()` (`R/upload.R`) | — | GitHub release — **currently commented out** |
 
-**Current state:** `codigo_uf` is subset to `[1:10]` (`_targets.R:72`) — a development subset, not
-the full 27 UFs. `ncores <- 1` (`_targets.R:9`). Both are deliberate; confirm before changing.
+**Current state:** all 27 UFs run (`codigo_uf` is the full `enderecobr::codigos_estados`);
+`ncores <- floor(.40 * parallelly::freeCores()[1])` (`_targets.R:9`). `upload` is commented out.
+The pipeline must be launched with R 4.6.1 from the repo root — see MEMORY.md.
 
 **Reproducibility caveat:** `padronizar_cnefe()` reads CNEFE through `{ipeadatalake}`, available
 only inside the IPEA network. The pipeline is not runnable end-to-end outside IPEA.
@@ -150,7 +152,7 @@ cod_setor, n_setor`.
 | `lon`, `lat` | `float` | rounded to **6 decimal places** before write |
 | `desvio_metros` | `float` | spatial dispersion **+ 6 m** |
 | `cod_setor` | `int64` | `NA` when the group spans more than one tract (`agregar_setor()`) |
-| `n_setor` | `int16` | distinct tracts in the group |
+| `n_setor` | `int32` | distinct tracts in the group |
 
 Written with `compression = "zstd"`, `compression_level = 22`.
 
@@ -175,6 +177,7 @@ invalidates `agregacao`.
 | GPS floor | `+6` m | `agregacao.R:130` | minimum CNEFE field-GPS error ([IBGE](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102063.pdf)) |
 | Coordinate precision | 6 dp | `agregacao.R:144–145` | ≈ 0.1 m |
 | CRS | EPSG:4674 (SIRGAS 2000) | throughout | |
+| Distance formula | haversine, R = 6 378 137 m | `distancia_haversine()` (`agregacao.R`) | spherical, +0.3 % vs WGS84 geodesic (≤ 3.3 m); adopted 2026-12-04 for speed (−23 % on RJ) — see `quality_reports/issues/2026-12-04_optimisation-tier1/` |
 | Tract on ties | `NA_real_` | `agregar_setor()` | a group spanning several tracts has no single tract |
 
 **Two-stage coordinate logic.** `coord_media_duas_etapas()` returns the mean of the coordinates

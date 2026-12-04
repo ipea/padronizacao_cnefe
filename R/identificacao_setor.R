@@ -81,9 +81,11 @@ identificar_setores <- function(codigo_uf,
     dplyr::mutate(step = 1) |>
     dplyr::collect()
 
-  # cria cnefe_ainda_sem_setor
+  # cria cnefe_ainda_sem_setor: o complemento da tentativa 1 eh a propria coluna
+  # in_22 ja materializada na linha, sem precisar devolver ao arrow a lista de
+  # code_address coletada (in_22 eh FALSE tambem quando code_sector eh NA)
   cnefe_ainda_sem_setor <- cnefe |>
-    dplyr::filter_out(code_address %in% cnefe1_ja_com_setor$code_address) |>
+    dplyr::filter(!in_22) |>
     dplyr::collect()
 
   # cria tabelas vazias das proximas etapas
@@ -285,10 +287,12 @@ identificar_setores <- function(codigo_uf,
   # do municipio, por proximidade e nao por contencao. por isso parte dos pontos
   # termina com um setor cujo poligono nao contem o ponto. aqui esses casos sao
   # detectados e o ponto eh deslocado para a borda do seu setor.
+  # distinct() roda no arrow antes do collect(): o unique() de base R sobre o
+  # data.frame coletado era ~10x mais lento na mesma tabela
   coords_originais <- cnefe |>
     dplyr::select(code_address, lon, lat) |>
-    dplyr::collect() |>
-    unique()
+    dplyr::distinct() |>
+    dplyr::collect()
 
   n_linhas_antes <- nrow(df_final)
 

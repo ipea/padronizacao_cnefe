@@ -47,7 +47,11 @@ tracts has no single tract. Do not substitute a mode, a first value, or the larg
 
 **INV-8 — CRS is EPSG:4674 (SIRGAS 2000) throughout.**
 Any `sf`/`terra`/`duckspatial` step that reprojects must reproject back before coordinates are
-written. Distances are computed with `lonlat = TRUE`, never on projected metres.
+written. Distances are computed on lon/lat, never on projected metres: `distancia_haversine()`
+(sphere, R = 6 378 137 m) in the aggregation since 2026-12-04 — it over-estimates the WGS84
+geodesic by ~0.3 % (≤ 3.3 m on AC/RJ pairs), far below the 6 m GPS floor, and is 4× faster than
+`terra::distance()` at RJ scale. Replacing it by a geodesic (terra, `geosphere::distGeo`) or
+changing the radius changes every multi-point `desvio_metros` and some `lon`/`lat`.
 
 **INV-9 — The coordinate-quality filter is applied before aggregation.**
 Keep `nv_geo_coord <= 4`, plus levels 5–6 only where the tract area is ≤ 0.1 km². Applying it
