@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Pontos fora do setor quando a chave é o código preliminar de 2022 (issues #23 e #28)</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="pontos-fora-do-setor-preliminar_files/libs/clipboard/clipboard.min.js"></script>
+<script src="pontos-fora-do-setor-preliminar_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="pontos-fora-do-setor-preliminar_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="pontos-fora-do-setor-preliminar_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="pontos-fora-do-setor-preliminar_files/libs/quarto-html/popper.min.js"></script>
+<script src="pontos-fora-do-setor-preliminar_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="pontos-fora-do-setor-preliminar_files/libs/quarto-html/anchor.min.js"></script>
+<link href="pontos-fora-do-setor-preliminar_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="pontos-fora-do-setor-preliminar_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="pontos-fora-do-setor-preliminar_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="pontos-fora-do-setor-preliminar_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="pontos-fora-do-setor-preliminar_files/libs/bootstrap/bootstrap-4f411e114d711e524ac8968afe1debc7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul class="collapse">
+  <li><a href="#o-que-muda-na-atribuição" id="toc-o-que-muda-na-atribuição" class="nav-link active" data-scroll-target="#o-que-muda-na-atribuição">O que muda na atribuição</a></li>
+  <li><a href="#resumo" id="toc-resumo" class="nav-link" data-scroll-target="#resumo">Resumo</a></li>
+  <li><a href="#resultados-por-tentativa-step" id="toc-resultados-por-tentativa-step" class="nav-link" data-scroll-target="#resultados-por-tentativa-step">Resultados por tentativa (<code>step</code>)</a></li>
+  <li><a href="#resultados-por-nv_geo_coord" id="toc-resultados-por-nv_geo_coord" class="nav-link" data-scroll-target="#resultados-por-nv_geo_coord">Resultados por <code>nv_geo_coord</code></a></li>
+  <li><a href="#o-que-muda-em-relação-à-atribuição-atual" id="toc-o-que-muda-em-relação-à-atribuição-atual" class="nav-link" data-scroll-target="#o-que-muda-em-relação-à-atribuição-atual">O que muda em relação à atribuição atual</a></li>
+  <li><a href="#resultados-por-uf" id="toc-resultados-por-uf" class="nav-link" data-scroll-target="#resultados-por-uf">Resultados por UF</a></li>
+  <li><a href="#distribuição-da-distância" id="toc-distribuição-da-distância" class="nav-link" data-scroll-target="#distribuição-da-distância">Distribuição da distância</a></li>
+  <li><a href="#como-reproduzir" id="toc-como-reproduzir" class="nav-link" data-scroll-target="#como-reproduzir">Como reproduzir</a></li>
+  <li><a href="#limitações" id="toc-limitações" class="nav-link" data-scroll-target="#limitações">Limitações</a></li>
+  </ul>
+<div class="quarto-alternate-formats"><h2>Other Formats</h2><ul><li><a href="pontos-fora-do-setor-preliminar.md"><i class="bi bi-file-code"></i>Github (GFM)</a></li></ul></div></nav>
+</div>
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Pontos fora do setor quando a chave é o código preliminar de 2022 (issues #23 e #28)</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Companheiro do relatório do issue #23 (<a href="../2026-09-10_pontos-fora-do-setor/pontos-fora-do-setor.md"><code>pontos-fora-do-setor</code></a>), que mediu quantos pontos do CNEFE caem fora do setor que o pipeline lhes atribui. Aqui a <strong>mesma medição</strong> é refeita com o setor atribuído pela lógica proposta no issue #28: os códigos de setor do CNEFE que não existem na malha publicada de 2022 são tratados como códigos <strong>preliminares de 2022</strong>, não como códigos de 2010.</p>
+<section id="o-que-muda-na-atribuição" class="level2">
+<h2 class="anchored" data-anchor-id="o-que-muda-na-atribuição">O que muda na atribuição</h2>
+<p>A tabela do IBGE <code>Historico_formacao_Setores_Censitarios_2010_2022.xlsx</code> liga cada setor publicado de 2022 ao seu código preliminar. A atribuição medida aqui é:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 23%">
+<col style="width: 56%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: right;">step</th>
+<th style="text-align: left;">regra</th>
+<th style="text-align: left;">origem do setor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">o código declarado <strong>é</strong> um setor publicado de 2022 → mantém</td>
+<td style="text-align: left;">original</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">o código declarado é preliminar com <strong>um</strong> sucessor publicado → esse sucessor, <strong>sem</strong> teste geométrico</td>
+<td style="text-align: left;">original</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">preliminar com <strong>vários</strong> sucessores → o sucessor que <strong>contém</strong> o ponto; se nenhum contém, o <strong>mais próximo</strong></td>
+<td style="text-align: left;">corrigido</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">código em nenhuma das colunas → <code>within</code> na UF inteira</td>
+<td style="text-align: left;">corrigido</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">ainda sem setor → mais próximo no município</td>
+<td style="text-align: left;">corrigido</td>
+</tr>
+</tbody>
+</table>
+<p>Os steps 1, 4 e 5 são os de hoje. Os steps 2 e 3 trocam o crosswalk de 2010 pelo preliminar. O step 3 é reportado em dois modos — <strong>contido</strong> (0 % fora por construção) e <strong>mais_proximo</strong> (100 % fora por construção) — porque é no segundo que a proposta diverge da atribuição atual.</p>
+<p>A medição reaproveita <code>ajustar_pontos_fora_do_setor()</code> com o teto desligado, contra a coordenada original, exatamente como no issue #23. Os números dos dois documentos são comparáveis um a um.</p>
+<blockquote class="blockquote">
+<p><strong>Cobertura: 27 de 27 UFs — nacional e completa.</strong> Os números abaixo valem para o país inteiro.</p>
+</blockquote>
+</section>
+<section id="resumo" class="level2">
+<h2 class="anchored" data-anchor-id="resumo">Resumo</h2>
+<p>De <strong>106.814.877</strong> endereços medidos, <strong>9.443.702</strong> (8.84%) caem fora do polígono do setor atribuído pela chave preliminar. No issue #23, com a chave de 2010, eram <strong>9.221.535 (8.67 %)</strong> de 106.396.899.</p>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Métrica</th>
+<th style="text-align: left;">Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Endereços medidos</td>
+<td style="text-align: left;">106.814.877</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Fora do setor</td>
+<td style="text-align: left;">9.443.702</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">% fora</td>
+<td style="text-align: left;">8.84%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Mediana da distância</td>
+<td style="text-align: left;">3.5 m</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">p90 da distância</td>
+<td style="text-align: left;">20.0 m</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">p99 da distância</td>
+<td style="text-align: left;">251.2 m</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Acima de 1 km</td>
+<td style="text-align: left;">8.613</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="resultados-por-tentativa-step" class="level2">
+<h2 class="anchored" data-anchor-id="resultados-por-tentativa-step">Resultados por tentativa (<code>step</code>)</h2>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: right;">step</th>
+<th style="text-align: left;">modo</th>
+<th style="text-align: left;">origem do setor</th>
+<th style="text-align: left;">endereços</th>
+<th style="text-align: left;">fora</th>
+<th style="text-align: left;">% fora</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">original</td>
+<td style="text-align: left;">98.288.008</td>
+<td style="text-align: left;">8.980.410</td>
+<td style="text-align: left;">9.14%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">original</td>
+<td style="text-align: left;">1.374.088</td>
+<td style="text-align: left;">90.673</td>
+<td style="text-align: left;">6.60%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">contido</td>
+<td style="text-align: left;">corrigido</td>
+<td style="text-align: left;">6.780.162</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">0.00%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">mais_proximo</td>
+<td style="text-align: left;">corrigido</td>
+<td style="text-align: left;">372.619</td>
+<td style="text-align: left;">372.619</td>
+<td style="text-align: left;">100.00%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Dois números importam para a decisão de desenho:</p>
+<ul>
+<li><strong>Step 2 (sucessor único, confiado sem teste geométrico):</strong> 1.374.088 endereços, dos quais 90.673 (6.60%) estão fora do sucessor. No issue #23 o step 2 (crosswalk de 2010, 1 para 1) tinha 524.655 endereços e 6,54 % fora. Hoje esses pontos são resolvidos pelo step 4 (<code>within</code>), que por definição os coloca no setor que os contém.</li>
+<li><strong>Step 3 por proximidade:</strong> 372.619 endereços cujo código preliminar tem vários sucessores e <strong>nenhum deles contém o ponto</strong>. A proposta do issue #28 os atribui ao sucessor mais próximo; a atribuição atual os resolve pelo step 4, no setor que de fato os contém.</li>
+</ul>
+<p>Controles estruturais: step 3 <em>contido</em> dá 0.00% fora (6.780.162 endereços); step 4 dá — (0 endereços — códigos em nenhuma coluna da tabela do IBGE); step 5 0 endereços.</p>
+</section>
+<section id="resultados-por-nv_geo_coord" class="level2">
+<h2 class="anchored" data-anchor-id="resultados-por-nv_geo_coord">Resultados por <code>nv_geo_coord</code></h2>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: right;">nv_geo_coord</th>
+<th style="text-align: left;">endereços</th>
+<th style="text-align: left;">fora</th>
+<th style="text-align: left;">% fora</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">99.267.930</td>
+<td style="text-align: left;">8.461.440</td>
+<td style="text-align: left;">8.52%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">6.035.883</td>
+<td style="text-align: left;">806.864</td>
+<td style="text-align: left;">13.37%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">739.318</td>
+<td style="text-align: left;">159.470</td>
+<td style="text-align: left;">21.57%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">330.347</td>
+<td style="text-align: left;">3.180</td>
+<td style="text-align: left;">0.96%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">9.048</td>
+<td style="text-align: left;">1.692</td>
+<td style="text-align: left;">18.70%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">14.373</td>
+<td style="text-align: left;">308</td>
+<td style="text-align: left;">2.14%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">NA</td>
+<td style="text-align: left;">417.978</td>
+<td style="text-align: left;">10.748</td>
+<td style="text-align: left;">2.57%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: right;">nv_geo_coord</th>
+<th style="text-align: left;">% fora (setor original)</th>
+<th style="text-align: left;">% fora (setor corrigido)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">NA</td>
+<td style="text-align: left;">2.60%</td>
+<td style="text-align: left;">2.44%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">8.77%</td>
+<td style="text-align: left;">5.16%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;">13.54%</td>
+<td style="text-align: left;">7.24%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">21.84%</td>
+<td style="text-align: left;">12.34%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">4</td>
+<td style="text-align: left;">0.70%</td>
+<td style="text-align: left;">8.16%</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">5</td>
+<td style="text-align: left;">19.22%</td>
+<td style="text-align: left;">15.98%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">6</td>
+<td style="text-align: left;">2.40%</td>
+<td style="text-align: left;">0.06%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>O padrão do issue #23 se mantém: a taxa de “fora” é maior quando o setor vem do código declarado pelo CNEFE do que quando o pipeline o recupera pela geometria. A coluna “corrigido” sobe em relação ao issue #23 porque o step 3 por proximidade conta como fora por construção — no pipeline atual esses pontos vão ao step 4 e ficam dentro. A linha <code>NA</code> são os endereços de RO que existem no CNEFE de hoje mas não em <code>padronizacao</code> (ver Limitações).</p>
+</section>
+<section id="o-que-muda-em-relação-à-atribuição-atual" class="level2">
+<h2 class="anchored" data-anchor-id="o-que-muda-em-relação-à-atribuição-atual">O que muda em relação à atribuição atual</h2>
+<p>Comparando, endereço a endereço, o setor atribuído hoje (antes da política de rejeição a 1 km) com o setor atribuído pela chave preliminar, em 106.396.899 endereços presentes nos dois:</p>
+<ul>
+<li><strong>212.391</strong> (0.20%) mudam de setor.</li>
+<li>Desses, <strong>211.419</strong> estão <strong>dentro do setor atual</strong> e fora do novo — o setor atual é o geometricamente correto e a chave preliminar o troca por um vizinho.</li>
+<li><strong>0</strong> estão dentro do setor novo (e portanto fora do atual) — casos em que a chave preliminar corrige a atribuição atual.</li>
+<li><strong>972</strong> estão fora de ambos.</li>
+</ul>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: right;">step (chave preliminar)</th>
+<th style="text-align: left;">modo</th>
+<th style="text-align: left;">endereços que mudam de setor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">2</td>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">52.550</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">3</td>
+<td style="text-align: left;">mais_proximo</td>
+<td style="text-align: left;">159.841</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<caption>Matriz de transição: step atual (linhas) × step com a chave preliminar (colunas)</caption>
+<thead>
+<tr class="header">
+<th style="text-align: right;">step_atual</th>
+<th style="text-align: right;">1</th>
+<th style="text-align: right;">2</th>
+<th style="text-align: right;">3</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">97948430</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">524655</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">128573</td>
+<td style="text-align: right;">4099931</td>
+</tr>
+<tr class="even">
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">718545</td>
+<td style="text-align: right;">2976660</td>
+</tr>
+<tr class="odd">
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">31</td>
+<td style="text-align: right;">74</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="resultados-por-uf" class="level2">
+<h2 class="anchored" data-anchor-id="resultados-por-uf">Resultados por UF</h2>
+<div class="cell">
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 4%">
+<col style="width: 16%">
+<col style="width: 14%">
+<col style="width: 20%">
+<col style="width: 10%">
+<col style="width: 22%">
+<col style="width: 11%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">UF</th>
+<th style="text-align: left;">endereços</th>
+<th style="text-align: left;">fora</th>
+<th style="text-align: left;">acima de 1 km</th>
+<th style="text-align: left;">% fora</th>
+<th style="text-align: left;">mudam de setor</th>
+<th style="text-align: left;">% mudam</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">RJ</td>
+<td style="text-align: left;">8.887.214</td>
+<td style="text-align: left;">1.339.130</td>
+<td style="text-align: left;">196</td>
+<td style="text-align: left;">15.07%</td>
+<td style="text-align: left;">12.274</td>
+<td style="text-align: left;">0.14%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SP</td>
+<td style="text-align: left;">22.647.398</td>
+<td style="text-align: left;">3.151.735</td>
+<td style="text-align: left;">123</td>
+<td style="text-align: left;">13.92%</td>
+<td style="text-align: left;">75.076</td>
+<td style="text-align: left;">0.33%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">ES</td>
+<td style="text-align: left;">2.146.959</td>
+<td style="text-align: left;">250.336</td>
+<td style="text-align: left;">11</td>
+<td style="text-align: left;">11.66%</td>
+<td style="text-align: left;">2.602</td>
+<td style="text-align: left;">0.12%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">MG</td>
+<td style="text-align: left;">11.510.900</td>
+<td style="text-align: left;">1.144.057</td>
+<td style="text-align: left;">747</td>
+<td style="text-align: left;">9.94%</td>
+<td style="text-align: left;">18.532</td>
+<td style="text-align: left;">0.16%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">AM</td>
+<td style="text-align: left;">1.567.683</td>
+<td style="text-align: left;">145.815</td>
+<td style="text-align: left;">208</td>
+<td style="text-align: left;">9.30%</td>
+<td style="text-align: left;">1.991</td>
+<td style="text-align: left;">0.13%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">BA</td>
+<td style="text-align: left;">8.528.506</td>
+<td style="text-align: left;">691.423</td>
+<td style="text-align: left;">1.440</td>
+<td style="text-align: left;">8.11%</td>
+<td style="text-align: left;">10.673</td>
+<td style="text-align: left;">0.13%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">CE</td>
+<td style="text-align: left;">4.537.155</td>
+<td style="text-align: left;">353.425</td>
+<td style="text-align: left;">24</td>
+<td style="text-align: left;">7.79%</td>
+<td style="text-align: left;">6.302</td>
+<td style="text-align: left;">0.14%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PE</td>
+<td style="text-align: left;">4.897.781</td>
+<td style="text-align: left;">380.813</td>
+<td style="text-align: left;">457</td>
+<td style="text-align: left;">7.78%</td>
+<td style="text-align: left;">19.338</td>
+<td style="text-align: left;">0.39%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">AL</td>
+<td style="text-align: left;">1.561.633</td>
+<td style="text-align: left;">119.904</td>
+<td style="text-align: left;">52</td>
+<td style="text-align: left;">7.68%</td>
+<td style="text-align: left;">5.511</td>
+<td style="text-align: left;">0.35%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SE</td>
+<td style="text-align: left;">1.178.377</td>
+<td style="text-align: left;">79.081</td>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">6.71%</td>
+<td style="text-align: left;">9.173</td>
+<td style="text-align: left;">0.78%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PA</td>
+<td style="text-align: left;">3.648.688</td>
+<td style="text-align: left;">213.859</td>
+<td style="text-align: left;">549</td>
+<td style="text-align: left;">5.86%</td>
+<td style="text-align: left;">12.567</td>
+<td style="text-align: left;">0.34%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RS</td>
+<td style="text-align: left;">6.145.488</td>
+<td style="text-align: left;">356.686</td>
+<td style="text-align: left;">213</td>
+<td style="text-align: left;">5.80%</td>
+<td style="text-align: left;">3.821</td>
+<td style="text-align: left;">0.06%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">DF</td>
+<td style="text-align: left;">1.307.955</td>
+<td style="text-align: left;">74.781</td>
+<td style="text-align: left;">0</td>
+<td style="text-align: left;">5.72%</td>
+<td style="text-align: left;">1.175</td>
+<td style="text-align: left;">0.09%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">SC</td>
+<td style="text-align: left;">4.030.336</td>
+<td style="text-align: left;">208.084</td>
+<td style="text-align: left;">289</td>
+<td style="text-align: left;">5.16%</td>
+<td style="text-align: left;">7.034</td>
+<td style="text-align: left;">0.17%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MA</td>
+<td style="text-align: left;">3.086.449</td>
+<td style="text-align: left;">154.109</td>
+<td style="text-align: left;">545</td>
+<td style="text-align: left;">4.99%</td>
+<td style="text-align: left;">8.136</td>
+<td style="text-align: left;">0.26%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PB</td>
+<td style="text-align: left;">2.114.727</td>
+<td style="text-align: left;">105.290</td>
+<td style="text-align: left;">12</td>
+<td style="text-align: left;">4.98%</td>
+<td style="text-align: left;">3.048</td>
+<td style="text-align: left;">0.14%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PR</td>
+<td style="text-align: left;">5.874.384</td>
+<td style="text-align: left;">255.811</td>
+<td style="text-align: left;">884</td>
+<td style="text-align: left;">4.35%</td>
+<td style="text-align: left;">5.167</td>
+<td style="text-align: left;">0.09%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RN</td>
+<td style="text-align: left;">1.777.092</td>
+<td style="text-align: left;">75.811</td>
+<td style="text-align: left;">84</td>
+<td style="text-align: left;">4.27%</td>
+<td style="text-align: left;">380</td>
+<td style="text-align: left;">0.02%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">GO</td>
+<td style="text-align: left;">3.785.317</td>
+<td style="text-align: left;">159.817</td>
+<td style="text-align: left;">835</td>
+<td style="text-align: left;">4.22%</td>
+<td style="text-align: left;">1.134</td>
+<td style="text-align: left;">0.03%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AC</td>
+<td style="text-align: left;">373.843</td>
+<td style="text-align: left;">12.148</td>
+<td style="text-align: left;">72</td>
+<td style="text-align: left;">3.25%</td>
+<td style="text-align: left;">965</td>
+<td style="text-align: left;">0.26%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">RR</td>
+<td style="text-align: left;">249.268</td>
+<td style="text-align: left;">7.704</td>
+<td style="text-align: left;">959</td>
+<td style="text-align: left;">3.09%</td>
+<td style="text-align: left;">422</td>
+<td style="text-align: left;">0.17%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">AP</td>
+<td style="text-align: left;">299.812</td>
+<td style="text-align: left;">8.894</td>
+<td style="text-align: left;">66</td>
+<td style="text-align: left;">2.97%</td>
+<td style="text-align: left;">1.155</td>
+<td style="text-align: left;">0.39%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PI</td>
+<td style="text-align: left;">1.705.548</td>
+<td style="text-align: left;">46.409</td>
+<td style="text-align: left;">127</td>
+<td style="text-align: left;">2.72%</td>
+<td style="text-align: left;">1.511</td>
+<td style="text-align: left;">0.09%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">RO</td>
+<td style="text-align: left;">877.585</td>
+<td style="text-align: left;">22.528</td>
+<td style="text-align: left;">272</td>
+<td style="text-align: left;">2.57%</td>
+<td style="text-align: left;">1.478</td>
+<td style="text-align: left;">0.17%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MT</td>
+<td style="text-align: left;">1.863.832</td>
+<td style="text-align: left;">42.209</td>
+<td style="text-align: left;">198</td>
+<td style="text-align: left;">2.26%</td>
+<td style="text-align: left;">1.130</td>
+<td style="text-align: left;">0.06%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">TO</td>
+<td style="text-align: left;">784.980</td>
+<td style="text-align: left;">15.979</td>
+<td style="text-align: left;">53</td>
+<td style="text-align: left;">2.04%</td>
+<td style="text-align: left;">845</td>
+<td style="text-align: left;">0.11%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">MS</td>
+<td style="text-align: left;">1.425.967</td>
+<td style="text-align: left;">27.864</td>
+<td style="text-align: left;">195</td>
+<td style="text-align: left;">1.95%</td>
+<td style="text-align: left;">951</td>
+<td style="text-align: left;">0.07%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+<section id="distribuição-da-distância" class="level2">
+<h2 class="anchored" data-anchor-id="distribuição-da-distância">Distribuição da distância</h2>
+<div class="cell">
+<div class="cell-output-display">
+<div id="fig-dist" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dist-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="pontos-fora-do-setor-preliminar_files/figure-html/fig-dist-1.png" class="img-fluid figure-img" width="768">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dist-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Distância do ponto ao setor atribuído, pontos fora do setor, por origem do setor (escala log).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="como-reproduzir" class="level2">
+<h2 class="anchored" data-anchor-id="como-reproduzir">Como reproduzir</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode sh code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> quality_reports/issues/2026-12-02_setores-preliminares-2022</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">bash</span> rodar_todas.sh 4        <span class="co"># 27 UFs, 4 em paralelo; grava resultados/*.parquet</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render pontos-fora-do-setor-preliminar.qmd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>medir_uf_preliminar.R</code> lê o CNEFE pelo <code>{ipeadatalake}</code> (rede do IPEA), os parquets já em <code>data/</code> e <code>crosswalk_setores_2010_2022.parquet</code> (derivado do xlsx do IBGE por <code>02_build_crosswalk.R</code>). Não roda o pipeline nem escreve em <code>data/</code>.</p>
+</section>
+<section id="limitações" class="level2">
+<h2 class="anchored" data-anchor-id="limitações">Limitações</h2>
+<ul>
+<li>A comparação com a atribuição atual usa só os endereços presentes nos dois lados (106.396.899 de 106.814.877). Em RO o CNEFE lido hoje do datalake tem mais endereços do que o parquet de relacao_endereco_setor (RO: 877.585 vs 459.607; os endereços a mais também não existem em padronizacao): o CNEFE mudou de versão desde a última execução do pipeline — consistente com o arquivo de RO re-divulgado pelo IBGE em junho de 2024. Achado lateral, fora do escopo.</li>
+<li>Quantis vindos do histograma log-binado, não das distâncias brutas.</li>
+<li>O step 2 é medido <strong>confiado</strong>, como a proposta do issue #28 o descreve. Uma variante com teste de contenção no step 2 teria, por construção, 0 % fora nesse step e devolveria ao step 4 exatamente os endereços contados como “fora” no step 2 acima.</li>
+<li><code>versao_dados</code> = v0.5.0; malha <code>census_tracts_2022.parquet</code> de <code>geobr</code>.</li>
+<li>Tempo de execução: 20 min de CPU somados (3.1 min na UF mais longa).</li>
+</ul>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

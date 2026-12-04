@@ -1,25 +1,50 @@
 # codigo_uf <- 11
 # census_tracts_2022 <- tar_read(census_tracts_2022)
-# essa funcao identifica o setor censitario ao qual cada endereco pertence
-identificar_setores <- function(codigo_uf, census_tracts_2022) {
+# historico_setores <- tar_read(historico_setores)
+#' identifica o setor censitario ao qual cada endereco do cnefe pertence.
+#'
+#' quatro tentativas, em ordem; a primeira que resolve o endereco fica registrada
+#' na coluna `step`:
+#'
+#'   1  o codigo de setor que o cnefe traz eh um setor PUBLICADO de 2022      (tabular)
+#'   2  o codigo eh PRELIMINAR de 2022: entre os setores publicados que o
+#'      sucederam (tabela do IBGE), fica com o que CONTEM o ponto              (tabular + contencao)
+#'   3  join espacial: o ponto cai dentro de um poligono de 2022 da UF         (geometrica)
+#'   4  o ponto nao cai em poligono nenhum: setor mais proximo no municipio   (geometrica)
+#'
+#' os codigos do cnefe ausentes da malha publicada sao preliminares de 2022, nao de
+#' 2010 (issue #28). a tentativa 2 exige contencao porque confiar no sucessor, ou
+#' escolher o mais proximo, troca o setor de ~0,2 % dos pontos por um vizinho que
+#' nao os contem (quality_reports/issues/2026-12-02_setores-preliminares-2022/).
+#'
+#' @param codigo_uf codigo IBGE da UF
+#' @param census_tracts_2022 caminho do parquet da malha (target census_tracts_2022)
+#' @param historico_setores caminhos devolvidos por download_historico_setores();
+#'   o parquet do crosswalk eh o que se usa
+#' @param dir_destino pasta de saida; o default eh a do pipeline. o argumento existe
+#'   para testes antes/depois escreverem fora de data/. a saida eh microdado restrito
+#'   (confidential-data.md): qualquer pasta alternativa tem de estar no .gitignore
+identificar_setores <- function(codigo_uf,
+                                census_tracts_2022,
+                                historico_setores,
+                                dir_destino = "./data/relacao_endereco_setor/2022") {
 
-  # crosswalk de codigo entre setores de 2010 e 2022
-  # disponivel em https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_de_setores_censitarios__divisoes_intramunicipais/censo_2022/Historico_formacao_Setores_Censitarios_2010_2022.xlsx
-  cross_walk <- readRDS("./data_raw/tracts_info.rds") |>
-    dplyr::select(code_tract_2022, code_tract_2010) |>
-    dplyr::mutate(code_state = substring(code_tract_2022, 1, 2) |> as.numeric()) |>
+  data.table::setDTthreads(1)
+
+  # prefixos (UF = 2 digitos, municipio = 7) por aritmetica inteira, nao por
+  # substring(): as.character() de um double com poucos digitos significativos
+  # vira notacao cientifica e o prefixo sairia errado. 15 digitos < 2^53, exato.
+
+  # crosswalk preliminar -> publicado, so da UF
+  arq_cross_walk <- historico_setores[grepl("\\.parquet$", historico_setores)]
+  cross_walk <- arrow::read_parquet(
+    arq_cross_walk,
+    col_select = c("code_tract_2022", "code_tract_2022_preliminar")
+  ) |>
+    dplyr::mutate(code_state = code_tract_2022 %/% 1e13) |>
     dplyr::filter(code_state == codigo_uf) |>
     dplyr::select(-code_state) |>
     unique()
-
-
-  # detecta casos onde um setor de 2010 virou dois setores de 2022  
-  cross_walk <- cross_walk |>
-      dplyr::group_by(code_tract_2010) |>
-      dplyr::mutate(
-        one_to_n = dplyr::n_distinct(code_tract_2022)
-        ) |>
-    dplyr::ungroup()
 
   # carrega cnefe
   cnefe <- ipeadatalake::ler_cnefe(
@@ -42,37 +67,14 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
     dplyr::mutate(code_sector = stringr::str_remove(code_sector, "P$")) |>
     dplyr::mutate(code_sector = as.numeric(code_sector))
 
-  # determina casos possiveis de correspendencia entre 2010 e 2022
   setores_22 <- unique(cross_walk$code_tract_2022)
-  setores_10 <- unique(cross_walk$code_tract_2010)
-  
-  # apenas in_22 é usado adiante. in_10 e os quatro indicadores derivados
-  # alimentavam somente o diagnóstico comentado logo abaixo; para reproduzi-lo,
-  # recoloque:
-  #   in_10  = code_sector %in% setores_10
-  #   only10 = in_10 & !in_22 ; only22 = !in_10 & in_22
-  #   both   = in_10 &  in_22 ; none   = !in_10 & !in_22
-  #   temp_total <- nrow(cnefe)
+
   cnefe <- cnefe |>
     dplyr::mutate(in_22 = code_sector %in% setores_22) |>
     dplyr::compute()
 
-  # cnefe |>
-  #   dplyr::summarize(
-  #     dplyr::across(
-  #       c(none, only10, only22, both),
-  #       ~ sum(.x) / temp_total
-  #     )
-  #   ) |>
-  #   dplyr::collect()
-  #
-  # nacional
-  #  none only10 only22  both
-  #  3.47   4.47   37.1  54.9
 
-
-  # tentativa 1 - simple left join ----------------------------------------------
-  # identifica quais setores do cnefe existem na malha de 2022
+  # tentativa 1 - codigo publicado de 2022 ----------------------------------------
   cnefe1_ja_com_setor <- cnefe |>
     dplyr::filter(in_22 == TRUE) |>
     dplyr::select(code_address, code_sector) |>
@@ -81,81 +83,39 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
 
   # cria cnefe_ainda_sem_setor
   cnefe_ainda_sem_setor <- cnefe |>
-    dplyr::filter_out(code_address %in% cnefe1_ja_com_setor$code_address)
+    dplyr::filter_out(code_address %in% cnefe1_ja_com_setor$code_address) |>
+    dplyr::collect()
 
   # cria tabelas vazias das proximas etapas
-  cnefe2_com_setor_crosswalk_one2one <- data.frame(code_address=NA, code_sector = NA, step=2)
-  cnefe3_com_setor_crosswalk_one2many <- data.frame(code_address=NA, code_sector = NA, step=3)
-  cnefe4_com_setor_join <- data.frame(code_address=NA, code_sector = NA, step=4)
-  cnefe5_com_setor_dist <- data.frame(code_address=NA, code_sector = NA, step=5)
+  cnefe2_com_setor_preliminar <- data.frame(code_address = NA, code_sector = NA, step = 2)
+  cnefe3_com_setor_join <- data.frame(code_address = NA, code_sector = NA, step = 3)
+  cnefe4_com_setor_dist <- data.frame(code_address = NA, code_sector = NA, step = 4)
 
-
-  # tentativa 2 - cross walk com 2010 one2one ----------------------------------------------
-
-  #' muitos setores no cnefe estao na verdade com codigo de 2010
-  #' a solucao aqui eh recuperar o codigo de 2022 usandoo cross walk oficial entre
-  #' os codigos de 2010 e 2022
-  #' compilada pelo IBGE (crosswalk; fonte:
-  #' https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/26565-malhas-de-setores-censitarios-divisoes-intramunicipais.html)
-  #' versao salva aqui "data_raw/tracts_info.rds"
-  #' e aqui https://github.com/ipeaGIT/padronizacao_cnefe/releases/download/v0.5.0/cross_walk_setores_censitarios_2010_2022.parquet
-
-  if (nrow(cnefe_ainda_sem_setor)>0) {
-
-    # detecta casos onde um setor de 2010 virou dois setores de 2022
-    # fica apenas com casos de 1 pra 1
-    cross_walk_one2one <- cross_walk |>
-      dplyr::filter(one_to_n == 1) |>
-      dplyr::select(-one_to_n)
-
-    # join quando tabela do cnefe tinha um setor com codigo de 2010
-    temp_cross <- dplyr::left_join(
-      x= cnefe_ainda_sem_setor,
-      y = cross_walk_one2one,
-       by = c('code_sector' = 'code_tract_2010')
-    ) |>
-      dplyr::filter(!is.na(code_tract_2022)) # dropa casos que nao encontra
-
-    # checa se ainda teve algum caso de um setor de 2010 virar dois setores de 2022
-    temp_cross <- temp_cross |>
-      dplyr::group_by(code_address) |>
-      dplyr::mutate(one_to_one = dplyr::n_distinct(code_tract_2022))
-
-    if(isFALSE(all(temp_cross$one_to_one==1))) {
-      stop("erro no match de se setores de 2010 pra 2022 one-too-one")
-      }
-
-    cnefe2_com_setor_crosswalk_one2one <- temp_cross |>
-      dplyr::select(-code_sector) |> # dropa setor original do cnefe para ficarmos com o encontrado
-      dplyr::select(code_address, code_sector = code_tract_2022) |>
-      dplyr::mutate(step = 2) |>
-      dplyr::collect()
-
-    # atualiza cnefe_ainda_sem_setor
-    cnefe_ainda_sem_setor <- cnefe_ainda_sem_setor |>
-      dplyr::filter_out(code_address %in% cnefe2_com_setor_crosswalk_one2one$code_address) |>
-      dplyr::collect()
-  }
 
   # Malha de setores de 22 ----------------------------------------------
 
-  # open census tracts
   setores <- duckspatial::ddbs_open_dataset(census_tracts_2022) |>
     dplyr::filter(code_state == codigo_uf) |>
     duckspatial::ddbs_collect()
-
-  # adiciona os codigos de setores de 2010
-  setores <- dplyr::left_join(
-    x = setores,
-    y = cross_walk |> dplyr::select(code_tract_2022, code_tract_2010),
-    by = c('code_tract'='code_tract_2022')
-  )
 
   # coloca malha de setores no duckdb
   con <- duckspatial::ddbs_create_conn("tempdir")
   on.exit(duckdb::dbDisconnect(con), add = TRUE)
 
+  # duckdb 2.0.1 falhou em um ramo com "Corrupted Roaring segment" ao reler o banco em
+  # disco (tempdir); roaring eh a compressao de mascaras de validade introduzida no 1.2.
+  # Desligar o metodo evita o bug sem alterar resultados. Precisa vir antes de qualquer
+  # escrita nesta conexao.
+  DBI::dbExecute(con, "SET disabled_compression_methods = 'roaring';")
+
   duckspatial::ddbs_write_table(con, setores, "setores", overwrite = TRUE)
+
+  # a tentativa 1 confia na lista de setores publicados do historico do IBGE; ela
+  # tem de coincidir com a malha, senao um codigo sem poligono passaria em silencio
+  sem_poligono <- setdiff(setores_22, as.numeric(setores$code_tract))
+  if (length(sem_poligono) > 0) {
+    stop("erro: ", length(sem_poligono), " setor(es) do historico do IBGE sem poligono na malha")
+  }
 
   # daqui pra frente começam as operações espaciais
   # converte cnefe_ainda_sem_setor to sf
@@ -163,62 +123,62 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
   data.table::setDF(cnefe_ainda_sem_setor)
   cnefe_ainda_sem_setor <- sf::st_as_sf(cnefe_ainda_sem_setor, coords = c("lon", "lat"), crs = 4674)
 
-  # tentativa 3 - cross walk com 2010 one2many ----------------------------------------------
-  # pontos do cnefe ainda sem setor, e cujo setor de 2010 virou mais de um setor em 22
-  # vamos pegar o setor mais proximo dentrod o mesmo municipio
 
-  if (nrow(cnefe_ainda_sem_setor)>0) {
+  # tentativa 2 - codigo preliminar de 2022 + contencao ---------------------------
+  # o codigo declarado eh preliminar; os candidatos sao os setores publicados que o
+  # sucederam (1 ou varios). fica com o candidato cujo poligono contem o ponto.
+  # se nenhum contem, o endereco segue para o join espacial na UF inteira.
 
-    # detecta casos onde um setor de 2010 virou dois ou mais setores de 2022
-    # fica apenas com casos de 1 pra 1
-    cross_walk_one2many <- cross_walk |>
-      dplyr::filter(one_to_n > 1) |>
-      dplyr::select(-one_to_n)
+  if (nrow(cnefe_ainda_sem_setor) > 0) {
 
-    # pontos do cnefe ainda sem setor, e cujo setor de 2010 virou mais de um setor em 22
-    cnefe_one2many <- cnefe_ainda_sem_setor |>
-      dplyr::filter(code_sector %in% cross_walk_one2many$code_tract_2010) |>
-      dplyr::mutate(code_muni = substring(code_sector, 1, 7) |> as.numeric()) |>
-      dplyr::select(code_muni, code_address, code_sector, geometry)
+    cnefe_preliminar <- cnefe_ainda_sem_setor |>
+      dplyr::filter(code_sector %in% cross_walk$code_tract_2022_preliminar) |>
+      dplyr::select(code_address, code_sector, geometry)
 
-    duckspatial::ddbs_write_table(con, cnefe_one2many, "cnefe_one2many", overwrite = TRUE)
+    if (nrow(cnefe_preliminar) > 0) {
 
-    # query
-    # 1 restricts candidate polygons to the same 2010 census tract;
-    # 2 calculates the point-to-polygon distance;
-    # 3 ranks polygons from closest to farthest for each code_address;
-    # 4 returns only the closest code_tract.
-    q1 <- glue::glue(
-      "SELECT
-          c.code_address,
-          s.code_tract AS code_sector
-      FROM cnefe_one2many AS c
-      JOIN setores AS s
-          ON c.code_sector = s.code_tract_2010
-      QUALIFY ROW_NUMBER() OVER (
-          PARTITION BY c.code_address
+      duckspatial::ddbs_write_table(con, cnefe_preliminar, "cnefe_preliminar", overwrite = TRUE)
+      duckdb::dbWriteTable(con, "cross_walk", as.data.frame(cross_walk), overwrite = TRUE)
 
-          ORDER BY ST_Distance(c.geometry, s.geometry)
-          ) = 1;")
+      # query
+      # 1 liga cada ponto aos setores publicados sucessores do seu codigo preliminar;
+      # 2 mantem so os candidatos cujo poligono contem o ponto (ST_CoveredBy: ponto
+      #   sobre a borda conta como dentro, como em ajustar_pontos_fora_do_setor());
+      # 3 CAST para BIGINT evita comparar doubles (codigos de 15 digitos sao exatos);
+      # 4 um setor multipart tem uma linha por parte na malha, e um ponto sobre a
+      #   borda comum de dois sucessores eh coberto pelos dois; o ORDER BY prefere o
+      #   setor que o contem estritamente e desempata pelo codigo, para o resultado
+      #   nao depender da ordem em que o duckdb varre as linhas.
+      q_preliminar <- glue::glue(
+        "SELECT
+            c.code_address,
+            s.code_tract AS code_sector
+        FROM cnefe_preliminar AS c
+        JOIN cross_walk AS k
+            ON CAST(c.code_sector AS BIGINT) = CAST(k.code_tract_2022_preliminar AS BIGINT)
+        JOIN setores AS s
+            ON CAST(k.code_tract_2022 AS BIGINT) = CAST(s.code_tract AS BIGINT)
+        WHERE ST_CoveredBy(c.geometry, s.geometry)
+        QUALIFY ROW_NUMBER() OVER (
+            PARTITION BY c.code_address
+            ORDER BY NOT ST_Within(c.geometry, s.geometry), s.code_tract
+            ) = 1;")
 
-    cnefe3_com_setor_crosswalk_one2many <- DBI::dbGetQuery(con, q1) |>
-      dplyr::mutate(step = 3)
+      cnefe2_com_setor_preliminar <- DBI::dbGetQuery(con, q_preliminar) |>
+        dplyr::mutate(step = 2)
 
-    # checa se ainda teve algum caso de um setor de 2010 virar dois setores de 2022
-    if(isFALSE( nrow(cnefe3_com_setor_crosswalk_one2many) == nrow(cnefe_one2many))) {
-      stop("erro no match de one 2010 to many 2022")
+      for (tbl in c("cnefe_preliminar", "cross_walk")) {
+        DBI::dbExecute(con, glue::glue("DROP TABLE IF EXISTS {tbl};"))
       }
 
-    # atualiza cnefe_ainda_sem_setor
-    cnefe_ainda_sem_setor <- cnefe_ainda_sem_setor |>
-      dplyr::filter_out(code_address %in% cnefe3_com_setor_crosswalk_one2many$code_address)
-
-    # nrow(cnefe_ainda_sem_setor)
-    # 50757
+      # atualiza cnefe_ainda_sem_setor
+      cnefe_ainda_sem_setor <- cnefe_ainda_sem_setor |>
+        dplyr::filter_out(code_address %in% cnefe2_com_setor_preliminar$code_address)
+    }
   }
 
 
-  # tentativa 4 - join espacial ----------------------------------------------
+  # tentativa 3 - join espacial ----------------------------------------------
 
   # para os casos do cnefe cujo setor nao foi encontrado, vamos fazer join
   # espacial para identificar o setor em que cada observação do cnefe se encontra
@@ -237,39 +197,40 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
       unique()
 
     if (nrow(temp_join)>0) {
-      cnefe4_com_setor_join <- temp_join |>
+      cnefe3_com_setor_join <- temp_join |>
         dplyr::filter_out(is.na(code_tract)) |> # mantem apenas os encontrados
         dplyr::select(-code_sector) |>  # dropa o codigo do setor q estava registrado no cnefe
         dplyr::select(code_address, code_sector = code_tract) |>
-        dplyr::mutate(step = 4)
+        dplyr::mutate(step = 3)
 
         }
 
     # atualiza cnefe_ainda_sem_setor
     cnefe_ainda_sem_setor <- cnefe_ainda_sem_setor |>
-      dplyr::filter_out(code_address %in% cnefe4_com_setor_join$code_address)
+      dplyr::filter_out(code_address %in% cnefe3_com_setor_join$code_address)
 
   }
 
 
-  # tentativa 5 - distancia espacial ----------------------------------------------
+  # tentativa 4 - distancia espacial ----------------------------------------------
 
-  #' ainda podem existir enderecos sem correspondência com nenhum setor de 2002,
+  #' ainda podem existir enderecos sem correspondência com nenhum setor de 2022,
   #' porque estes pontos estão um pouco pra fora dos setores de 22
   #' dai pega o setor mais proximo
 
   if (nrow(cnefe_ainda_sem_setor) > 0) {
 
-    # pontos do cnefe ainda sem setor, e cujo setor de 2010 virou mais de um setor em 22
     cnefe_none <- cnefe_ainda_sem_setor |>
-      dplyr::mutate(code_muni = substring(code_sector, 1, 7) |> as.numeric()) |>
+      dplyr::mutate(code_muni = code_sector %/% 1e8) |>
       dplyr::select(code_muni, code_address, code_sector, geometry)
 
     duckspatial::ddbs_write_table(con, cnefe_none, "cnefe_none", overwrite = TRUE)
 
     # query
     # 1 restricts candidate polygons to the same municipality;
-    # 2 calculates the point-to-polygon distance;
+    # 2 calculates the point-to-polygon distance in metres: ST_Distance_Sphere only
+    #   accepts POINTs, so the polygon is reduced to its closest boundary point
+    #   (same construction as ajustar_pontos_fora_do_setor());
     # 3 ranks polygons from closest to farthest for each code_address;
     # 4 returns only the closest code_tract.
     q2 <- glue::glue(
@@ -281,18 +242,19 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
           ON c.code_muni = s.code_muni
       QUALIFY ROW_NUMBER() OVER (
           PARTITION BY c.code_address
-          ORDER BY ST_Distance(c.geometry, s.geometry)
+          ORDER BY ST_Distance_Sphere(c.geometry, ST_ClosestPoint(ST_Boundary(s.geometry), c.geometry)),
+                   s.code_tract
           ) = 1;")
 
-    cnefe5_com_setor_dist <- DBI::dbGetQuery(con, q2) |>
-      dplyr::mutate(step = 5)
+    cnefe4_com_setor_dist <- DBI::dbGetQuery(con, q2) |>
+      dplyr::mutate(step = 4)
 
     # base de cnefe_ainda_sem_setor deve ter 0 linhas
     cnefe_ainda_sem_setor <- cnefe_ainda_sem_setor |>
-      dplyr::filter_out(code_address %in% cnefe5_com_setor_dist$code_address)
+      dplyr::filter_out(code_address %in% cnefe4_com_setor_dist$code_address)
 
     if(nrow(cnefe_ainda_sem_setor) != 0) {
-      stop('erro: ainda tem ponto cnefe sem setor cnefe5_com_setor_dist')
+      stop('erro: ainda tem ponto cnefe sem setor cnefe4_com_setor_dist')
     }
 
   }
@@ -300,10 +262,9 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
   # junta todas tentativas ----------------------------------------------
   cnefe_setores_corrigidos <- dplyr::bind_rows(
     cnefe1_ja_com_setor,
-    cnefe2_com_setor_crosswalk_one2one,
-    cnefe3_com_setor_crosswalk_one2many,
-    cnefe4_com_setor_join,
-    cnefe5_com_setor_dist
+    cnefe2_com_setor_preliminar,
+    cnefe3_com_setor_join,
+    cnefe4_com_setor_dist
     ) |>
     na.omit()
 
@@ -315,16 +276,15 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
 
 
   df_final <- cnefe_setores_corrigidos |>
-    dplyr::mutate(code_state = substring(code_sector, 1,2)) |>
-    dplyr::mutate(code_state = as.numeric(code_state)) |>
+    dplyr::mutate(code_state = code_sector %/% 1e13) |>
     dplyr::arrange(code_address)
 
   # ultimo passo - ajusta pontos que caem fora do setor atribuido ---------------
-  # as tentativas 1 e 2 herdam o code_sector declarado no proprio cnefe, que nunca
-  # passou por verificacao geometrica, e a tentativa 5 atribui o setor mais proximo
-  # dentro do municipio, por proximidade e nao por contencao. por isso parte dos
-  # pontos termina com um setor cujo poligono nao contem o ponto. aqui esses casos
-  # sao detectados e o ponto eh deslocado para a borda do seu setor.
+  # a tentativa 1 herda o code_sector declarado no proprio cnefe, que nunca passou
+  # por verificacao geometrica, e a tentativa 4 atribui o setor mais proximo dentro
+  # do municipio, por proximidade e nao por contencao. por isso parte dos pontos
+  # termina com um setor cujo poligono nao contem o ponto. aqui esses casos sao
+  # detectados e o ponto eh deslocado para a borda do seu setor.
   coords_originais <- cnefe |>
     dplyr::select(code_address, lon, lat) |>
     dplyr::collect() |>
@@ -350,8 +310,6 @@ identificar_setores <- function(codigo_uf, census_tracts_2022) {
     dist_max_metros = 1000
   )
 
-
-  dir_destino <- file.path("./data/relacao_endereco_setor/2022")
 
   if (!dir.exists(dir_destino)) {
     dir.create(dir_destino, recursive = TRUE)
@@ -400,12 +358,10 @@ ajustar_pontos_fora_do_setor <- function(df,
 
   cli::cli_progress_step("Ajustando pontos que caem fora do setor atribuido")
 
-  # a tabela de setores tem mais de uma linha por setor, por dois motivos: a malha
-  # de 2022 guarda cada parte de um setor multipart como uma linha propria, e o
-  # join com o crosswalk em identificar_setores() multiplica as linhas dos setores
-  # de 22 que tem mais de um setor de 2010 como origem. sem dissolver, um ponto que
-  # esta dentro da parte B do seu proprio setor seria classificado como fora da
-  # parte A e deslocado indevidamente.
+  # a tabela de setores tem mais de uma linha por setor: a malha de 2022 guarda
+  # cada parte de um setor multipart como uma linha propria. sem dissolver, um
+  # ponto que esta dentro da parte B do seu proprio setor seria classificado como
+  # fora da parte A e deslocado indevidamente.
   duckspatial::ddbs_union_agg(
     x = tabela_setores,
     by = "code_tract",

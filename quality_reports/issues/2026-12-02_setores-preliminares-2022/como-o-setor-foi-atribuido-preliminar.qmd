@@ -1,0 +1,160 @@
+---
+title: "Como o setor censitário seria atribuído com a chave preliminar de 2022 (issues #16 e #28)"
+format:
+  gfm: default
+  html:
+    toc: true
+    toc-depth: 2
+    theme: cosmo
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+suppressPackageStartupMessages({ library(data.table); library(arrow); library(ggplot2) })
+REPO    <- "../../../"
+DIR_REL <- file.path(REPO, "data/relacao_endereco_setor/2022")
+fmt <- function(x) formatC(x, format = "d", big.mark = ".")
+pct <- function(x) sprintf("%.2f%%", x)
+
+res <- rbindlist(lapply(list.files("resultados", "^resumo_", full.names = TRUE), read_parquet))
+cmp <- rbindlist(lapply(list.files("resultados", "^comparacao_", full.names = TRUE), read_parquet))
+res[, caso := fcase(step == 3L & modo == "contido", "3a", step == 3L & modo == "mais_proximo", "3b",
+                    default = as.character(step))]
+n_tot <- sum(res$n)
+
+# atribuicao atual (issue #16), relida de data/ com a mesma regra
+atual <- rbindlist(lapply(list.files(DIR_REL, "\\.parquet$", full.names = TRUE), function(f) {
+  d <- read_parquet(f, col_select = c("step", "code_sector")); setDT(d)
+  d[, .(n = .N, rej = sum(is.na(code_sector))), by = step]
+}))[, .(n = sum(n), rej = sum(rej)), by = step][order(step)]
+```
+
+Mesma pergunta do issue #16 — *a qual setor censitário cada ponto do CNEFE pertence?* — e mesma
+medição (qual tentativa resolveu cada endereço), mas com os códigos não publicados lidos como
+**preliminares de 2022** (issue #28), não como códigos de 2010. Os passos propostos em #28:
+
+| passo | regra | tipo |
+|---|---|---|
+| 1 | código do CNEFE já é um setor publicado de 2022 | tabular |
+| 2 | código preliminar → um único setor publicado | tabular |
+| 3a | código preliminar → vários setores; o que **contém** o ponto | geométrico (candidatos) |
+| 3b | nenhum candidato contém o ponto → candidato **mais próximo** | geométrico (candidatos) |
+| 4 | código em nenhuma coluna → join espacial na UF | geométrico |
+| 5 | ponto fora de todo polígono → mais próximo no município | geométrico |
+
+Fonte: CNEFE lido hoje do datalake (`r fmt(n_tot)` endereços, 27 UFs; ver nota sobre RO) e
+`crosswalk_setores_2010_2022.parquet` (IBGE, *Histórico de formação dos setores*). Medição em
+`medir_uf_preliminar.R`.
+
+## Resumo
+
+```{r}
+#| label: t1
+t1 <- res[, .(n = sum(n), rej = sum(n_acima_1km)), by = caso][order(caso)]
+t1[, `:=`(pct = pct(100 * n / n_tot), pct_rej = pct(100 * rej / n))]
+tab <- t1[, .(caso, endereços = fmt(n), `%` = pct, `> 1 km (rejeitados)` = fmt(rej), `% rej.` = pct_rej)]
+knitr::kable(tab, align = "lrrrr")
+tabular <- sum(t1[caso %in% c("1", "2"), n]); geom <- n_tot - tabular
+```
+
+Tabular: `r fmt(tabular)` (`r pct(100*tabular/n_tot)`); geométrico: `r fmt(geom)`
+(`r pct(100*geom/n_tot)`). **Nenhum endereço cai nos passos 4–5**: todo código do CNEFE está na
+tabela do IBGE, como afirma #28. A regra de rejeição é a atual (> 1 km do polígono atribuído):
+`r fmt(sum(t1$rej))` endereços (`r pct(100*sum(t1$rej)/n_tot)`), contra 6.797 hoje — a diferença
+vem quase toda do passo 3b, que por construção atribui um setor que não contém o ponto.
+
+## Comparação com a atribuição atual (#16)
+
+```{r}
+#| label: t2
+novo <- t1[, .(caso, novo = n)]
+vel  <- atual[, .(caso = as.character(step), atual = n)]
+t2 <- merge(data.table(caso = c("1","2","3a","3b","3","4","5")), vel, all.x = TRUE)
+t2 <- merge(t2, novo, all.x = TRUE)[order(caso)]
+t2 <- t2[!(is.na(atual) & is.na(novo))]
+t2[, `:=`(atual = ifelse(is.na(atual), "—", fmt(atual)), novo = ifelse(is.na(novo), "—", fmt(novo)))]
+knitr::kable(t2[, .(caso, `atual (chave 2010, #16)` = atual, `proposto (chave preliminar)` = novo)], align = "lrr")
+```
+
+O passo 1 não muda (mesmos códigos publicados; a diferença de total vem de RO). Os passos 2–3 da
+chave preliminar absorvem **todo** o passo 4 atual (3,7 M endereços resolvidos hoje por join
+espacial na UF inteira passam a ser resolvidos a partir de poucos candidatos). O custo está no 3b:
+
+```{r}
+#| label: t3b
+mp <- cmp[modo == "mais_proximo", .(n = sum(n)), by = .(mudou, dentro_atual)]
+mp_in  <- mp[mudou == TRUE & dentro_atual == TRUE, sum(n)]
+mp_tot <- sum(mp$n)
+```
+
+dos `r fmt(mp_tot)` endereços do passo 3b presentes também na saída atual, `r fmt(mp_in)` (`r pct(100*mp_in/mp_tot)`) estão
+**dentro de um setor publicado** que não é sucessor do código declarado — a atribuição atual
+(passo 4) encontra esse setor; o 3b o troca pelo vizinho mais próximo. Os demais
+`r fmt(mp_tot - mp_in)` recebem hoje, em `r fmt(mp[mudou == FALSE, sum(n)])` casos, o mesmo setor — também por
+proximidade (passo 3 atual) — e nos restantes um setor que tampouco contém o ponto: sem diferença de qualidade.
+
+**Síntese recomendada**: adotar a chave preliminar (passos 1, 2, 3a) e, no lugar do 3b, cair
+para os passos 4–5 atuais. Implementada e testada em AC, RO e SE: o setor final só muda para pontos
+que hoje os passos 2–3 (crosswalk de 2010 confiado ou mais próximo) deixam fora do setor e que o
+`within` passa a colocar no setor que os contém (578, 1.068 e 7.121 endereços); nenhum ponto sai de
+um setor que o contém. A atribuição fica mais rápida e
+corretamente documentada.
+
+## Por UF
+
+```{r}
+#| label: t4
+w <- dcast(res[, .(n = sum(n)), by = .(uf, caso)], uf ~ caso, value.var = "n", fill = 0L)
+for (k in c("1","2","3a","3b","4","5")) if (!k %in% names(w)) w[, (k) := 0L]
+w[, total := `1` + `2` + `3a` + `3b` + `4` + `5`]
+w[, pct_geom := 100 * (`3a` + `3b` + `4` + `5`) / total]
+w <- w[order(-pct_geom)]
+knitr::kable(w[, .(UF = uf, total = fmt(total), `1` = fmt(`1`), `2` = fmt(`2`), `3a` = fmt(`3a`),
+                   `3b` = fmt(`3b`), `% geom.` = pct(pct_geom))], align = "lrrrrrr")
+```
+
+A dependência de resolução geométrica vai de `r pct(min(w$pct_geom))` (`r w[which.min(pct_geom), uf]`)
+a `r pct(max(w$pct_geom))` (`r w[which.max(pct_geom), uf]`) — a mesma ordenação do issue #16, porque
+os mesmos endereços migram de "passo 4" para "passo 3a".
+
+## Distribuição
+
+```{r}
+#| label: fig
+#| fig-width: 9
+#| fig-height: 6
+long <- melt(w[, .(uf, `1`, `2`, `3a`, `3b`)], id.vars = "uf", variable.name = "caso", value.name = "n")
+long[, prop := 100 * n / sum(n), by = uf]
+long[, uf := factor(uf, levels = rev(w$uf))]
+cores <- c(`1` = "#2C7FB8", `2` = "#7FCDBB", `3a` = "#FEC44F", `3b` = "#D95F0E")
+p <- ggplot(long, aes(prop, uf, fill = caso)) +
+  geom_col(width = .78) +
+  scale_fill_manual(values = cores,
+                    labels = c("1 — código 2022 publicado", "2 — preliminar → 1 setor",
+                               "3a — preliminar → N, contém", "3b — preliminar → N, mais próximo")) +
+  scale_x_continuous(expand = expansion(mult = c(0, .01)), labels = function(x) paste0(x, "%")) +
+  labs(title = "Como o setor seria atribuído com a chave preliminar de 2022, por UF",
+       subtitle = paste0("Brasil, 27 UFs — ", fmt(n_tot), " endereços. Passos 4 e 5 vazios."),
+       x = NULL, y = NULL, fill = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(plot.title = element_text(face = "bold", size = 12), plot.subtitle = element_text(colour = "grey30"),
+        panel.grid.major.y = element_blank(), panel.grid.minor = element_blank(), legend.position = "top") +
+  guides(fill = guide_legend(nrow = 2))
+dir.create("figuras", showWarnings = FALSE)
+ggsave("figuras/atribuicao-preliminar-por-uf.png", p, width = 9, height = 6, dpi = 150, bg = "white")
+p
+```
+
+## Limitações
+
+- RO: o CNEFE lido hoje tem 877.585 endereços contra 459.607 no pipeline — arquivo de RO
+  re-divulgado pelo IBGE em junho de 2024. Afeta só o total, não a lógica.
+- Como em #16, o passo diz qual tentativa resolveu o endereço, não se o setor está certo; a
+  qualidade está em [`pontos-fora-do-setor-preliminar.md`](pontos-fora-do-setor-preliminar.md).
+- Reproduzir: `bash rodar_todas.sh` (≈ 20 min, rede IPEA) e
+  `quarto render como-o-setor-foi-atribuido-preliminar.qmd`.

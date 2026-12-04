@@ -4,3 +4,6 @@
 .Ruserdata
 /data/
 logs/
+data_raw/*.xlsx*
+quality_reports/**/depois/
+bash.exe.stackdump

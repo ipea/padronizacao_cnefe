@@ -68,6 +68,10 @@ padronizar_cnefe <- function(codigo_uf, versao_dados) {
   cnefe <- suppressWarnings(dplyr::collect(cnefe))
   cnefe <- data.table::setDT(cnefe)
 
+  # o datalake passou a guardar code_muni como string (mesma re-divulgacao do CNEFE
+  # de 2024 que refez RO); o schema de saida e a agregacao esperam int32. 7 digitos.
+  cnefe[, code_muni := as.integer(code_muni)]
+
   cnefe[nwords_titulo == 1, comeco_logr := stringr::word(nom_seglogr, 1, 1)]
   cnefe[nwords_titulo == 2, comeco_logr := stringr::word(nom_seglogr, 1, 2)]
   cnefe[nwords_titulo == 3, comeco_logr := stringr::word(nom_seglogr, 1, 3)]

@@ -1,0 +1,272 @@
+---
+title: "Pontos fora do setor quando a chave é o código preliminar de 2022 (issues #23 e #28)"
+format:
+  gfm: default
+  html:
+    toc: true
+    toc-depth: 2
+    theme: cosmo
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+suppressPackageStartupMessages({
+  library(data.table)
+  library(ggplot2)
+})
+
+# os numeros vem de resultados/*.parquet, gravados por medir_uf_preliminar.R (uma UF por
+# arquivo; rodar_todas.sh roda as 27). o .qmd so agrega e descreve.
+OUT <- "resultados"
+
+ler <- function(prefixo) {
+  arq <- list.files(OUT, pattern = sprintf("^%s_\\d{2}_[A-Z]{2}[.]parquet$", prefixo), full.names = TRUE)
+  rbindlist(lapply(arq, arrow::read_parquet), fill = TRUE)
+}
+resumo     <- ler("resumo")
+hist       <- ler("hist")
+comparacao <- ler("comparacao")
+controle   <- ler("controle")
+
+todas <- enderecobr::codigos_estados
+todas$sigla <- enderecobr::padronizar_estados(todas$codigo_estado, formato = "sigla")
+cob <- data.table(sigla = todas$sigla, disponivel = todas$sigla %in% controle$uf)
+
+fmt <- function(x) formatC(x, format = "d", big.mark = ".")
+pct <- function(x) sprintf("%.2f%%", x)
+m   <- function(x) sprintf("%.1f", x)
+BINS <- 10^seq(-3, 5, by = 0.05)
+```
+
+Companheiro do relatório do issue #23
+([`pontos-fora-do-setor`](../2026-09-10_pontos-fora-do-setor/pontos-fora-do-setor.md)), que mediu
+quantos pontos do CNEFE caem fora do setor que o pipeline lhes atribui. Aqui a **mesma medição** é
+refeita com o setor atribuído pela lógica proposta no issue #28: os códigos de setor do CNEFE que
+não existem na malha publicada de 2022 são tratados como códigos **preliminares de 2022**, não como
+códigos de 2010.
+
+## O que muda na atribuição
+
+A tabela do IBGE `Historico_formacao_Setores_Censitarios_2010_2022.xlsx` liga cada setor publicado
+de 2022 ao seu código preliminar. A atribuição medida aqui é:
+
+| step | regra | origem do setor |
+|-----:|:------|:----------------|
+| 1 | o código declarado **é** um setor publicado de 2022 → mantém | original |
+| 2 | o código declarado é preliminar com **um** sucessor publicado → esse sucessor, **sem** teste geométrico | original |
+| 3 | preliminar com **vários** sucessores → o sucessor que **contém** o ponto; se nenhum contém, o **mais próximo** | corrigido |
+| 4 | código em nenhuma das colunas → `within` na UF inteira | corrigido |
+| 5 | ainda sem setor → mais próximo no município | corrigido |
+
+Os steps 1, 4 e 5 são os de hoje. Os steps 2 e 3 trocam o crosswalk de 2010 pelo preliminar. O step
+3 é reportado em dois modos — **contido** (0 % fora por construção) e **mais_proximo** (100 % fora
+por construção) — porque é no segundo que a proposta diverge da atribuição atual.
+
+A medição reaproveita `ajustar_pontos_fora_do_setor()` com o teto desligado, contra a coordenada
+original, exatamente como no issue #23. Os números dos dois documentos são comparáveis um a um.
+
+```{r}
+#| label: derivados
+n_tot  <- sum(resumo$n)
+n_fora <- sum(resumo$n_fora)
+ufs_ok <- cob[disponivel == TRUE]
+faltantes <- cob[disponivel == FALSE]$sigla
+banner <- if (length(faltantes) == 0) {
+  sprintf("> **Cobertura: %d de %d UFs — nacional e completa.** Os números abaixo valem para o país inteiro.",
+          nrow(ufs_ok), nrow(cob))
+} else {
+  sprintf("> **Cobertura: %d de %d UFs** — %s. Estes números **não representam o país**: faltam %d UF(s) (%s).",
+          nrow(ufs_ok), nrow(cob), paste(ufs_ok$sigla, collapse = ", "), length(faltantes), paste(faltantes, collapse = ", "))
+}
+```
+
+`r banner`
+
+## Resumo
+
+De **`r fmt(n_tot)`** endereços medidos, **`r fmt(n_fora)`** (`r pct(100*n_fora/n_tot)`) caem fora
+do polígono do setor atribuído pela chave preliminar. No issue #23, com a chave de 2010, eram
+**9.221.535 (8.67 %)** de 106.396.899.
+
+```{r}
+#| label: t1
+d <- hist[, .(n = sum(n)), by = bin][order(bin)]
+d[, acum := cumsum(n) / sum(n)]
+q <- function(p) d[acum >= p][1]$bin
+knitr::kable(data.table(
+  Métrica = c("Endereços medidos", "Fora do setor", "% fora", "Mediana da distância",
+              "p90 da distância", "p99 da distância", "Acima de 1 km"),
+  Valor = c(fmt(n_tot), fmt(n_fora), pct(100*n_fora/n_tot), paste0(m(q(.50)), " m"),
+            paste0(m(q(.90)), " m"), paste0(m(q(.99)), " m"), fmt(sum(resumo$n_acima_1km)))
+))
+```
+
+## Resultados por tentativa (`step`)
+
+```{r}
+#| label: t-step
+ts <- resumo[, .(n = sum(n), n_fora = sum(n_fora)), by = .(step, modo, origem)][order(step, modo)]
+ts[, pct_fora := pct(100*n_fora/n)]
+ts[, modo := fifelse(is.na(modo), "", modo)]
+ts[, n := fmt(n)][, n_fora := fmt(n_fora)]
+knitr::kable(ts, col.names = c("step", "modo", "origem do setor", "endereços", "fora", "% fora"))
+s2 <- resumo[step == 2, .(n = sum(n), f = sum(n_fora))]
+s3n <- resumo[step == 3 & modo == "mais_proximo", .(n = sum(n), f = sum(n_fora))]
+s3c <- resumo[step == 3 & modo == "contido", .(n = sum(n), f = sum(n_fora))]
+s4 <- resumo[step == 4, .(n = sum(n), f = sum(n_fora))]
+s5 <- resumo[step == 5, .(n = sum(n), f = sum(n_fora))]
+```
+
+Dois números importam para a decisão de desenho:
+
+- **Step 2 (sucessor único, confiado sem teste geométrico):** `r fmt(s2$n)` endereços, dos quais
+  `r fmt(s2$f)` (`r pct(100*s2$f/max(s2$n,1))`) estão fora do sucessor. No issue #23 o step 2
+  (crosswalk de 2010, 1 para 1) tinha 524.655 endereços e 6,54 % fora. Hoje esses pontos são
+  resolvidos pelo step 4 (`within`), que por definição os coloca no setor que os contém.
+- **Step 3 por proximidade:** `r fmt(s3n$n)` endereços cujo código preliminar tem vários sucessores
+  e **nenhum deles contém o ponto**. A proposta do issue #28 os atribui ao sucessor mais próximo; a
+  atribuição atual os resolve pelo step 4, no setor que de fato os contém.
+
+Controles estruturais: step 3 *contido* dá `r pct(100*s3c$f/max(s3c$n,1))` fora
+(`r fmt(s3c$n)` endereços); step 4 dá `r if (nrow(s4)) pct(100*s4$f/max(s4$n,1)) else "—"`
+(`r if (nrow(s4)) fmt(s4$n) else 0` endereços — códigos em nenhuma coluna da tabela do IBGE);
+step 5 `r if (nrow(s5)) fmt(s5$n) else 0` endereços.
+
+## Resultados por `nv_geo_coord`
+
+```{r}
+#| label: t2
+t2 <- resumo[, .(n = sum(n), n_fora = sum(n_fora)), by = nv_geo_coord][order(nv_geo_coord)]
+t2[, pct_fora := pct(100*n_fora/n)]
+t2[, n := fmt(n)][, n_fora := fmt(n_fora)]
+knitr::kable(t2, col.names = c("nv_geo_coord", "endereços", "fora", "% fora"))
+```
+
+```{r}
+#| label: t3
+t3 <- resumo[, .(n = sum(n), f = sum(n_fora)), by = .(nv_geo_coord, origem)]
+t3[, p := pct(100*f/n)]
+t3 <- dcast(t3, nv_geo_coord ~ origem, value.var = "p")
+setcolorder(t3, intersect(c("nv_geo_coord", "original", "corrigido"), names(t3)))
+knitr::kable(t3, col.names = c("nv_geo_coord", "% fora (setor original)", "% fora (setor corrigido)")[seq_along(t3)])
+```
+
+O padrão do issue #23 se mantém: a taxa de "fora" é maior quando o setor vem do código declarado
+pelo CNEFE do que quando o pipeline o recupera pela geometria. A coluna "corrigido" sobe em relação
+ao issue #23 porque o step 3 por proximidade conta como fora por construção — no pipeline atual
+esses pontos vão ao step 4 e ficam dentro. A linha `NA` são os endereços de RO que existem no CNEFE
+de hoje mas não em `padronizacao` (ver Limitações).
+
+## O que muda em relação à atribuição atual
+
+```{r}
+#| label: mudancas
+cmp <- comparacao[, .(n = sum(n)), by = .(step_atual, step_novo, modo, mudou, fora_novo, dentro_atual)]
+n_comum <- sum(cmp$n)
+mud <- cmp[mudou == TRUE]
+n_mud <- sum(mud$n)
+mud_dentro_atual <- sum(mud[dentro_atual == TRUE]$n)
+mud_fora_ambos   <- sum(mud[dentro_atual == FALSE & fora_novo == TRUE]$n)
+mud_dentro_novo  <- sum(mud[fora_novo == FALSE]$n)
+por_step <- mud[, .(n = sum(n)), by = .(step_novo, modo)][order(step_novo, modo)]
+por_step[, modo := fifelse(is.na(modo), "", modo)]
+```
+
+Comparando, endereço a endereço, o setor atribuído hoje (antes da política de rejeição a 1 km) com o
+setor atribuído pela chave preliminar, em `r fmt(n_comum)` endereços presentes nos dois:
+
+- **`r fmt(n_mud)`** (`r pct(100*n_mud/n_comum)`) mudam de setor.
+- Desses, **`r fmt(mud_dentro_atual)`** estão **dentro do setor atual** e fora do novo — o setor
+  atual é o geometricamente correto e a chave preliminar o troca por um vizinho.
+- **`r fmt(mud_dentro_novo)`** estão dentro do setor novo (e portanto fora do atual) — casos em que a
+  chave preliminar corrige a atribuição atual.
+- **`r fmt(mud_fora_ambos)`** estão fora de ambos.
+
+```{r}
+#| label: t-mud
+knitr::kable(por_step[, .(step_novo, modo, n = fmt(n))],
+             col.names = c("step (chave preliminar)", "modo", "endereços que mudam de setor"))
+```
+
+```{r}
+#| label: t-transicao
+tr <- comparacao[, .(n = sum(n)), by = .(step_atual, step_novo)]
+tr <- dcast(tr, step_atual ~ step_novo, value.var = "n", fill = 0)
+knitr::kable(tr, caption = "Matriz de transição: step atual (linhas) × step com a chave preliminar (colunas)")
+```
+
+## Resultados por UF
+
+```{r}
+#| label: t-uf
+tu <- resumo[, .(n = sum(n), n_fora = sum(n_fora), acima_1km = sum(n_acima_1km)), by = uf]
+mu <- comparacao[mudou == TRUE, .(mudam = sum(n)), by = uf]
+tu <- merge(tu, mu, by = "uf", all.x = TRUE)
+tu[is.na(mudam), mudam := 0L]
+tu[, pct_fora := 100*n_fora/n]
+tu <- tu[order(-pct_fora)]
+tu[, pct_mudam := pct(100*mudam/n)]
+tu[, pct_fora := pct(pct_fora)]
+tu[, `:=`(n = fmt(n), n_fora = fmt(n_fora), acima_1km = fmt(acima_1km), mudam = fmt(mudam))]
+setcolorder(tu, c("uf", "n", "n_fora", "acima_1km", "pct_fora", "mudam", "pct_mudam"))
+knitr::kable(tu, col.names = c("UF", "endereços", "fora", "acima de 1 km", "% fora", "mudam de setor", "% mudam"))
+```
+
+## Distribuição da distância
+
+```{r}
+#| label: fig-dist
+#| fig-cap: "Distância do ponto ao setor atribuído, pontos fora do setor, por origem do setor (escala log)."
+#| fig-width: 8
+#| fig-height: 4
+h <- hist[, .(n = sum(n)), by = .(origem, bin)]
+ggplot(h, aes(x = bin, y = n, colour = origem)) +
+  geom_step() +
+  scale_x_log10(breaks = c(0.01, 0.1, 1, 10, 100, 1000, 1e4, 1e5),
+                labels = c("1 cm", "10 cm", "1 m", "10 m", "100 m", "1 km", "10 km", "100 km")) +
+  scale_y_continuous(labels = scales::label_number(big.mark = ".")) +
+  labs(x = "distância ao setor atribuído", y = "endereços", colour = "origem do setor") +
+  theme_minimal()
+```
+
+## Como reproduzir
+
+```sh
+cd quality_reports/issues/2026-12-02_setores-preliminares-2022
+bash rodar_todas.sh 4        # 27 UFs, 4 em paralelo; grava resultados/*.parquet
+quarto render pontos-fora-do-setor-preliminar.qmd
+```
+
+`medir_uf_preliminar.R` lê o CNEFE pelo `{ipeadatalake}` (rede do IPEA), os parquets já em `data/`
+e `crosswalk_setores_2010_2022.parquet` (derivado do xlsx do IBGE por `02_build_crosswalk.R`).
+Não roda o pipeline nem escreve em `data/`.
+
+## Limitações
+
+```{r}
+#| label: lim
+dif <- controle[n_cnefe != n_rel]
+nota_dif <- if (nrow(dif)) {
+  sprintf(paste("Em %s o CNEFE lido hoje do datalake tem mais endereços do que o parquet de",
+                "relacao_endereco_setor (%s; os endereços a mais também não existem em padronizacao):",
+                "o CNEFE mudou de versão desde a última execução do pipeline — consistente com o arquivo de RO",
+                "re-divulgado pelo IBGE em junho de 2024. Achado lateral, fora do escopo."),
+          paste(dif$uf, collapse = ", "),
+          paste(sprintf("%s: %s vs %s", dif$uf, fmt(dif$n_cnefe), fmt(dif$n_rel)), collapse = "; "))
+} else "Todas as UFs têm o mesmo número de endereços no CNEFE e no parquet atual."
+```
+
+- A comparação com a atribuição atual usa só os endereços presentes nos dois lados
+  (`r fmt(sum(controle$n_comum))` de `r fmt(sum(controle$n_cnefe))`). `r nota_dif`
+- Quantis vindos do histograma log-binado, não das distâncias brutas.
+- O step 2 é medido **confiado**, como a proposta do issue #28 o descreve. Uma variante com teste de
+  contenção no step 2 teria, por construção, 0 % fora nesse step e devolveria ao step 4 exatamente
+  os endereços contados como "fora" no step 2 acima.
+- `versao_dados` = v0.5.0; malha `census_tracts_2022.parquet` de `geobr`.
+- Tempo de execução: `r sprintf("%.0f", sum(controle$minutos))` min de CPU somados
+  (`r sprintf("%.1f", max(controle$minutos))` min na UF mais longa).
