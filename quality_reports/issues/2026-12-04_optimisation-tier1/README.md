@@ -245,3 +245,38 @@ more groups to > 1 tract. `n_casos` changed on 642 paired caso-1 rows. Rows only
 
 Bottom line: outside RO, v0.6.0 is the same table with `desvio_metros` ~0.3 % larger on multi-point
 groups, as the haversine decision predicted.
+
+## Item 7 — direct `COPY` in `unir_cnefe_agregado()` — implemented and benchmarked (2026-12-05)
+
+`R/uniao_agregados.R`: (1) one `COPY (SELECT … FROM read_parquet([…]) ORDER BY …) TO …` per caso,
+no `CREATE TABLE agr` in an on-disk `.duckdb` file (in-memory connection, explicit `temp_directory`
+for sort spill, removed in `on.exit`); (2) `SET threads TO parallelly::availableCores()` — the
+target runs alone at the end; (3) `code_muni` after `municipio` in the sort key (the user confirmed
+there are no homonymous municípios within a UF, so the order is unchanged; the key is now unique
+per row). `tar_validate()` clean.
+
+**Benchmark** (`item7/bench_item7.R`, sandbox, inputs = the v0.6.0 per-UF parquets, reference =
+the national files the 2026-12-04 run wrote; output `item7/resultado.txt`):
+
+| Caso | Before (run, 6 threads) | After (sandbox, 16 threads) | Gain |
+|---|---|---|---|
+| `municipio_logradouro_numero_cep_localidade` | 6 m 33 s | 5 m 00 s | −24 % |
+| `municipio_logradouro_numero_localidade` | 6 m 05 s | 4 m 23 s | −28 % |
+| `municipio_logradouro_numero_cep` | 5 m 17 s | 3 m 34 s | −33 % |
+| `municipio_logradouro_numero` | 4 m 48 s | 3 m 16 s | −32 % |
+| 8 small casos (Σ) | 3 m 02 s | 2 m 12 s | −27 % |
+| **Total** | **1 546 s (25 m 46 s)** | **1 114 s (18 m 34 s)** | **−28 %** |
+
+The two changes (direct COPY, thread count) are not separated in this number; the floor is the
+zstd-20 encoding of the string columns.
+
+**Identity.** md5 differs on all 12 files, by +0.03 % bytes. `item7/check_content.R` shows the
+content is identical: same row count, same rows in the same position (`file_row_number` join, 0
+differing rows), `EXCEPT ALL` empty both ways, same number of row groups (1 … 411) and same
+122 880-row groups, same encodings, same column statistics. `item7/isolate_bytes.R` isolates the
+cause: the byte change comes **only** from the direct `COPY` path (every column chunk a few bytes
+larger — 212 → 219 B for `estado`); threads (6/16), db on disk vs memory and the `code_muni` key
+change nothing, and the old path reproduces the reference md5 exactly. Deterministic across runs.
+Likely a page-layout detail of duckdb's streaming parquet writer; harmless for readers, but it
+means **md5 can no longer be used to compare national files across the two code paths** — use
+`check_content.R`.

@@ -1,0 +1,116 @@
+
+NOTE: Dependency discovery took 14 seconds during snapshot.
+Consider using .renvignore to ignore files, or switching to explicit snapshots.
+See `?renv::dependencies` for more information.
+
+- The project is out-of-sync -- use `renv::status()` for details.
+duckdb is storing downloaded extensions and secrets under ~/.duckdb:
+ℹ C:\Users\r1701707/.duckdb
+This persists across sessions and is shared with the DuckDB CLI and other clients.
+ℹ Run duckdb(shared_home = FALSE) to use a temporary directory instead.
+ℹ See ?duckdb_storage for details and alternatives.
+[1] 0
+        caso n_ref n_novo linhas_dif_posicao so_ref so_novo rg_ref rg_novo
+      <char> <num>  <num>              <num>  <num>   <num>  <num>   <num>
+1: municipio  5570   5570                  0      0       0      1       1
+   rgmax_ref rgmax_novo
+       <num>      <num>
+1:      5570       5570
+            caso  n_ref n_novo linhas_dif_posicao so_ref so_novo rg_ref rg_novo
+          <char>  <num>  <num>              <num>  <num>   <num>  <num>   <num>
+1: municipio_cep 931902 931902                  0      0       0      8       8
+   rgmax_ref rgmax_novo
+       <num>      <num>
+1:    122880     122880
+                       caso   n_ref  n_novo linhas_dif_posicao so_ref so_novo
+                     <char>   <num>   <num>              <num>  <num>   <num>
+1: municipio_cep_localidade 1728104 1728104                  0      0       0
+   rg_ref rg_novo rgmax_ref rgmax_novo
+    <num>   <num>     <num>      <num>
+1:     15      15    122880     122880
+                   caso  n_ref n_novo linhas_dif_posicao so_ref so_novo rg_ref
+                 <char>  <num>  <num>              <num>  <num>   <num>  <num>
+1: municipio_localidade 518913 518913                  0      0       0      5
+   rg_novo rgmax_ref rgmax_novo
+     <num>     <num>      <num>
+1:       5    122880     122880
+                   caso   n_ref  n_novo linhas_dif_posicao so_ref so_novo
+                 <char>   <num>   <num>              <num>  <num>   <num>
+1: municipio_logradouro 2625666 2625666                  0      0       0
+   rg_ref rg_novo rgmax_ref rgmax_novo
+    <num>   <num>     <num>      <num>
+1:     22      22    122880     122880
+                       caso   n_ref  n_novo linhas_dif_posicao so_ref so_novo
+                     <char>   <num>   <num>              <num>  <num>   <num>
+1: municipio_logradouro_cep 3040457 3040457                  0      0       0
+   rg_ref rg_novo rgmax_ref rgmax_novo
+    <num>   <num>     <num>      <num>
+1:     25      25    122880     122880
+                                  caso   n_ref  n_novo linhas_dif_posicao
+                                <char>   <num>   <num>              <num>
+1: municipio_logradouro_cep_localidade 4007792 4007792                  0
+   so_ref so_novo rg_ref rg_novo rgmax_ref rgmax_novo
+    <num>   <num>  <num>   <num>     <num>      <num>
+1:      0       0     33      33    122880     122880
+                              caso   n_ref  n_novo linhas_dif_posicao so_ref
+                            <char>   <num>   <num>              <num>  <num>
+1: municipio_logradouro_localidade 3728780 3728780                  0      0
+   so_novo rg_ref rg_novo rgmax_ref rgmax_novo
+     <num>  <num>   <num>     <num>      <num>
+1:       0     31      31    122880     122880
+                          caso    n_ref   n_novo linhas_dif_posicao so_ref
+                        <char>    <num>    <num>              <num>  <num>
+1: municipio_logradouro_numero 49091638 49091638                  0      0
+   so_novo rg_ref rg_novo rgmax_ref rgmax_novo
+     <num>  <num>   <num>     <num>      <num>
+1:       0    400     400    122880     122880
+                              caso    n_ref   n_novo linhas_dif_posicao so_ref
+                            <char>    <num>    <num>              <num>  <num>
+1: municipio_logradouro_numero_cep 49933189 49933189                  0      0
+   so_novo rg_ref rg_novo rgmax_ref rgmax_novo
+     <num>  <num>   <num>     <num>      <num>
+1:       0    407     407    122880     122880
+                                         caso    n_ref   n_novo
+                                       <char>    <num>    <num>
+1: municipio_logradouro_numero_cep_localidade 50454983 50454983
+   linhas_dif_posicao so_ref so_novo rg_ref rg_novo rgmax_ref rgmax_novo
+                <num>  <num>   <num>  <num>   <num>     <num>      <num>
+1:                  0      0       0    411     411    122880     122880
+                                     caso    n_ref   n_novo linhas_dif_posicao
+                                   <char>    <num>    <num>              <num>
+1: municipio_logradouro_numero_localidade 50274178 50274178                  0
+   so_ref so_novo rg_ref rg_novo rgmax_ref rgmax_novo
+    <num>   <num>  <num>   <num>     <num>      <num>
+1:      0       0    410     410    122880     122880
+
+== resumo ==
+                                          caso    n_ref   n_novo
+                                        <char>    <num>    <num>
+ 1:                                  municipio     5570     5570
+ 2:                              municipio_cep   931902   931902
+ 3:                   municipio_cep_localidade  1728104  1728104
+ 4:                       municipio_localidade   518913   518913
+ 5:                       municipio_logradouro  2625666  2625666
+ 6:                   municipio_logradouro_cep  3040457  3040457
+ 7:        municipio_logradouro_cep_localidade  4007792  4007792
+ 8:            municipio_logradouro_localidade  3728780  3728780
+ 9:                municipio_logradouro_numero 49091638 49091638
+10:            municipio_logradouro_numero_cep 49933189 49933189
+11: municipio_logradouro_numero_cep_localidade 50454983 50454983
+12:     municipio_logradouro_numero_localidade 50274178 50274178
+    linhas_dif_posicao so_ref so_novo rg_ref rg_novo rgmax_ref rgmax_novo
+                 <num>  <num>   <num>  <num>   <num>     <num>      <num>
+ 1:                  0      0       0      1       1      5570       5570
+ 2:                  0      0       0      8       8    122880     122880
+ 3:                  0      0       0     15      15    122880     122880
+ 4:                  0      0       0      5       5    122880     122880
+ 5:                  0      0       0     22      22    122880     122880
+ 6:                  0      0       0     25      25    122880     122880
+ 7:                  0      0       0     33      33    122880     122880
+ 8:                  0      0       0     31      31    122880     122880
+ 9:                  0      0       0    400     400    122880     122880
+10:                  0      0       0    407     407    122880     122880
+11:                  0      0       0    411     411    122880     122880
+12:                  0      0       0    410     410    122880     122880
+
+conteudo identico (linhas e ordem) em todos os casos: TRUE 

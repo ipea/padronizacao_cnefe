@@ -187,10 +187,11 @@ size-descending vector (SP first) so the run no longer ends with SP alone on one
 last full run's `tar_meta` had the SP `agregacao` branch at 38 497 s against 162 128 s total.
 **Item 6 dropped** — on RJ step 4 receives 75 points and the current query takes 1.0 s; the
 "minutes per município" estimate came from synthetic data, the four-step assignment leaves almost
-nothing for step 4. Do not re-propose. **Item 7 open** — direct `COPY` in `unir_cnefe_agregado()`
-(skip the on-disk `agr` table; add `code_muni` to the sort key); verifiable only by md5 against the
-national files after a full run — the 2026-12-04 full run (v0.6.0, `dev_optimization`) produced
-them, so item 7 can now be verified against `data/cnefe_final_agregado_geocodebr/2022/v0.6.0/`.
+nothing for step 4. Do not re-propose. **Item 7 done (2026-12-05)** — direct `COPY` in `unir_cnefe_agregado()`, all cores,
+`code_muni` in the sort key: 1 546 → 1 114 s (−28 %). duckdb's streaming `COPY (SELECT … FROM
+read_parquet) TO` writes bytes that differ from `CREATE TABLE` + `COPY` by ~0.03 % with identical
+content, row groups and statistics — **md5 is not a valid identity test across these two writer
+paths**; compare content (`item7/check_content.R`). The zstd-20 string encoding is the floor.
 
 [LEARN:perf] Measured effect of Tier 1 + item 5 on the full `tar_make()` (2026-12-04, 16 cores,
 `ncores = floor(0.40 * freeCores())`): wall-clock **1 h 44 min**, 0 errors; `agregacao` Σ branch
