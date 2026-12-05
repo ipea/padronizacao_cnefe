@@ -32,9 +32,11 @@ or a path it did not actually write breaks invalidation without erroring.
 Rounding earlier changes the trimming and dispersion computations; not rounding at all inflates
 parquet size for ~0.1 m of false precision.
 
-**INV-5 — `desvio_metros` always carries the +6 m GPS floor.**
+**INV-5 — `desvio_metros` always carries the +6 m GPS floor and is an integer number of metres.**
 The CNEFE field GPS has a minimum error of ~5.8 m. A dispersion reported without it understates
-uncertainty for single-point and tightly-clustered groups.
+uncertainty for single-point and tightly-clustered groups. Since 2026-12-05 (issue #26) the column
+is `int32`: `ceiling()` of the maximum distance to the trimmed centroid, so the declared radius
+never falls below the real one, plus 6. Do not round half-to-even and do not store decimals.
 
 **INV-6 — The trimming percentile is 0.95, applied in two stages, and only to groups with more
 than 20 points.**

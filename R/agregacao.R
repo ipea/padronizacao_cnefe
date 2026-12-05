@@ -132,7 +132,7 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
     # erro minimo do GPS usado pela equipe do CNEFE
     # fonte: https://biblioteca.ibge.gov.br/visualizacao/livros/liv102063.pdf
 
-    cnefe_agregado[, desvio_metros := desvio_metros + 6]
+    cnefe_agregado[, desvio_metros := desvio_metros + 6L]
 
     # adicionamos coluna com o endereço completo, escrito por extenso. essa
     # informação é importante para que os usuários do geocodebr saibam o
@@ -172,7 +172,7 @@ agregar_cnefe <- function(arq_cnefe, arq_setores, versao_dados) {
       n_casos = arrow::int32(),
       lon = arrow::float(),
       lat = arrow::float(),
-      desvio_metros = arrow::float(),
+      desvio_metros = arrow::int32(),
       cod_setor = arrow::int64(),
       n_setor = arrow::int32()
     )
@@ -370,13 +370,13 @@ agregar_grupos <- function(cnefe_filtrado, colunas_agregacao, percentil) {
 #   o mesmo que geosphere::distGeo(); haversine e geosphere::distHaversine() sao
 #   identicas entre si. detalhes em
 #   quality_reports/issues/2026-12-04_optimisation-tier1/README.md.
-# - max() por grupo (gmax) e round(, 1) sao exatos.
+# - max() por grupo (gmax) e ceiling() sao exatos.
 resumo_espacial_vetorizado <- function(cnefe_filtrado, percentil, n_minimo_aparo = 20L) {
   tamanho <- cnefe_filtrado[, .(n = .N), by = gid]
   gid_multi <- tamanho[n > 1L, gid]
 
   # grupo de um unico ponto: dispersao zero, sem precisar calcular distancia
-  singulares <- cnefe_filtrado[!gid %in% gid_multi, .(gid, lon, lat, desvio = 0)]
+  singulares <- cnefe_filtrado[!gid %in% gid_multi, .(gid, lon, lat, desvio = 0L)]
 
   if (length(gid_multi) == 0L) {
     return(singulares)
@@ -414,7 +414,11 @@ resumo_espacial_vetorizado <- function(cnefe_filtrado, percentil, n_minimo_aparo
   ]
   aparados[resumo, on = "gid", `:=`(m_lon = i.lon, m_lat = i.lat)]
   aparados[, dist := distancia_haversine(m_lat, m_lon, lat, lon)]
-  desvio <- aparados[, .(desvio = round(max(dist, na.rm = FALSE), 1)), by = gid]
+  # metros inteiros, arredondados para cima (issue #26, decisao 2026-12-05): o raio
+  # declarado nunca fica abaixo da distancia real do ponto mais distante, entao
+  # "todos os pontos retidos estao a ate desvio_metros do centroide" continua
+  # verdadeiro. a casa decimal era ruido diante do piso de 6 m do GPS.
+  desvio <- aparados[, .(desvio = as.integer(ceiling(max(dist, na.rm = FALSE)))), by = gid]
   resumo[desvio, on = "gid", desvio := i.desvio]
 
   data.table::rbindlist(list(singulares, resumo), use.names = TRUE)

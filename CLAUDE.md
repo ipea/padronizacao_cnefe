@@ -150,7 +150,7 @@ cod_setor, n_setor`.
 | `endereco_completo` | `large_utf8` | built by `adicionar_coluna_de_endereco()`; per-UF only |
 | `n_casos` | `int32` | `.N` — points aggregated |
 | `lon`, `lat` | `float` | rounded to **6 decimal places** before write |
-| `desvio_metros` | `float` | spatial dispersion **+ 6 m** |
+| `desvio_metros` | `int32` | spatial dispersion in whole metres, `ceiling()` of the max distance, **+ 6 m** (issue #26, 2026-12-05) |
 | `cod_setor` | `int64` | `NA` when the group spans more than one tract (`agregar_setor()`) |
 | `n_setor` | `int32` | distinct tracts in the group |
 
@@ -175,7 +175,7 @@ invalidates `agregacao`.
 | Coordinate-quality filter | keep `nv_geo_coord <= 4`, or levels 5–6 when `area_km2 <= 0.1` | `agregacao.R:67` | levels 5 (locality) and 6 (tract) are only precise enough in tracts ≤ 0.1 km² (≈ one h3 res-9 cell) |
 | Trimming percentile | `0.95` | `resumo_espacial_vetorizado()` (`agregacao.R`) | discard the 5 % of points farthest from the centroid — only in groups with more than `n_minimo_aparo` points |
 | Minimum group size for trimming | `n_minimo_aparo = 20` | `resumo_espacial_vetorizado()` (`agregacao.R`) | type-7 quantile at 0.95 is below the maximum for every n ≠ 21, 41, …, so small groups always lost their farthest point; n = 2 collapsed onto one address (99.5 % of RJ pairs had desvio 6 m). One point is 5 % of 20. Adopted 2026-12-05 |
-| GPS floor | `+6` m | `agregacao.R:130` | minimum CNEFE field-GPS error ([IBGE](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102063.pdf)) |
+| GPS floor | `+6L` m | `agregacao.R` (`agregar_cnefe()`) | minimum CNEFE field-GPS error ([IBGE](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102063.pdf)) |
 | Coordinate precision | 6 dp | `agregacao.R:144–145` | ≈ 0.1 m |
 | CRS | EPSG:4674 (SIRGAS 2000) | throughout | |
 | Distance formula | haversine, R = 6 378 137 m | `distancia_haversine()` (`agregacao.R`) | spherical, +0.3 % vs WGS84 geodesic (≤ 3.3 m); adopted 2026-12-04 for speed (−23 % on RJ) — see `quality_reports/issues/2026-12-04_optimisation-tier1/` |

@@ -319,3 +319,10 @@ farthest point; 2-point groups collapsed onto one of the two addresses with `des
 meaning (one point is 5 % of 20). This changes `lon`/`lat`/`desvio_metros` for roughly half of all
 multi-point rows relative to v0.5.0/v0.6.0-as-run; do not re-propose trimming small groups, and do
 not change the threshold without an explicit decision.
+
+[LEARN:domain] `desvio_metros` is `int32` since 2026-12-05 (issue #26): `as.integer(ceiling(max
+distance))` + `6L`, in `resumo_espacial_vetorizado()` and `agregar_cnefe()`; `schema_cnefe` says
+`arrow::int32()`. `ceiling()` was chosen over `round()` so the declared radius never falls below the
+real one (INV-5/INV-6 "radius covering the retained points"). Storage gain is small (−1.3 % of a
+caso-1 file on RJ; float32 and int32 are both 4 bytes, only compression improves); the point is
+coherence with the 6 m GPS floor and an integer type for `{geocodebr}`. Do not re-propose decimals.

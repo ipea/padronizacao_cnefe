@@ -306,3 +306,35 @@ trimmed. `tar_validate()` clean. Documented in CLAUDE.md (two constants rows), I
 Effect on outputs: every multi-point group with n ≤ 20 whose farthest point was unique changes
 `lon`/`lat` and gains `desvio_metros` — roughly half of all multi-point rows; `agregacao` (27
 branches) and `uniao_agregados` are outdated. Not run.
+
+## Decision 2026-12-05 — `desvio_metros` as `int32` with `ceiling()` (issue #26)
+
+`schema_cnefe`: `desvio_metros = arrow::int32()`. `resumo_espacial_vetorizado()` returns
+`as.integer(ceiling(max distance))` (singletons `0L`), `agregar_cnefe()` adds `6L`. `ceiling()` over
+`round()` so the declared radius never falls below the real one (INV-5/INV-6 "radius covering the
+retained points"); the two differ by at most 1 m per row. Storage: measured on RJ caso 1 the column
+goes 1.0 → 0.7 MB (−1.3 % of the file — float32 and int32 are both 4 bytes, only compression
+improves); the gain is coherence with the 6 m GPS floor and an integer type for `{geocodebr}`.
+
+**Sandbox run on AC** (`int32/run_ac.R`, `int32/sum_ac.R`, output `int32/resultado_ac.txt`) — this
+is the first run with the INV-6 minimum-n rule **and** the int32 change together, against the
+v0.6.0 inputs already in `data/`: 83.7 s for the 12 casos; caso 1 has the same 203 952 rows,
+schema `int32`, `min(desvio_metros) = 6`. 21 857 rows (10.7 %) change `desvio_metros` and 21 547
+(10.6 %) change `lon`/`lat` — the groups with 2 ≤ n ≤ 20 that are no longer trimmed. By group
+size (caso 1, AC):
+
+| n_casos | groups | desvio = 6 before → after | median before → after | mean before → after |
+|---|---|---|---|---|
+| 1 | 177 653 | 177 653 → 177 653 | 6 → 6 | 6.0 → 6.0 |
+| 2 | 18 707 | 18 595 → 2 108 | 6 → 10 | 6.0 → 89.0 |
+| 3 | 3 425 | 1 168 → 469 | 7.4 → 13 | 39.8 → 174.6 |
+| 4 | 1 452 | 737 → 480 | 6 → 12 | 62.7 → 143.3 |
+| 5–20 | 2 646 | ~55 % → ~40 % | mostly 6 → 7–26 | +20–60 % |
+| 21 (trimmed) | 69 | 31 → 31 | 8.5 → 9 | 130.3 → 130.5 |
+
+The 2-point groups are the headline: 99.4 % reported 6 m before, 11 % after; the median pair is
+now 10 m (two fixes ~8 m apart). The jump in means (89 m for pairs) is the previously hidden
+dispersion: pairs of the same address hundreds of metres apart were being published as a single
+6 m point. 78 rows with n ≤ 20 have a *smaller* radius than before (the old trimmed re-centroid
+could sit farther from its retained points than the full-group centroid does); none with n > 20.
+Caso-1 AC file size 2.68 → 2.72 MB (more distinct values).
