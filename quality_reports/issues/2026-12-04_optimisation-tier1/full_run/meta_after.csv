@@ -1,0 +1,116 @@
+"name","type","seconds","bytes","time","error"
+"census_tracts_2010","stem",65.86,225101278,2026-08-08 21:24:02.623712,NA
+"agregar_setor","function",NA,NA,NA,NA
+"census_tracts_2022","stem",77.047,1201623863,2026-09-10 21:04:20.919593,NA
+"versao_dados","stem",42.422,59,2026-12-03 10:52:39.570899,NA
+"historico_setores","stem",30.141,92156608,2026-12-03 10:53:10.289841,NA
+"adicionar_coluna_de_endereco","function",NA,NA,NA,NA
+"selecionar_colunas","function",NA,NA,NA,NA
+"desvio_duas_etapas","function",NA,NA,NA,NA
+"get_aprox_coord","function",NA,NA,NA,NA
+"upload_arquivos","function",NA,NA,NA,NA
+"distancia_haversine","function",NA,NA,NA,NA
+"coord_media_duas_etapas","function",NA,NA,NA,NA
+"distance_percentile","function",NA,NA,NA,NA
+"download_historico_setores","function",NA,NA,NA,NA
+"ajustar_pontos_fora_do_setor","function",NA,NA,NA,NA
+"erro_release_existente","function",NA,NA,NA,NA
+"resumo_espacial_duas_etapas","function",NA,NA,NA,NA
+"padronizar_unicos","function",NA,NA,NA,NA
+"ncores","object",NA,NA,NA,NA
+"get_N_census_tracts","function",NA,NA,NA,NA
+"unir_cnefe_agregado","function",NA,NA,NA,NA
+"download_census_tracts","function",NA,NA,NA,NA
+"distance_percentile_2step_numero","function",NA,NA,NA,NA
+"mean_coord_2step_numero","function",NA,NA,NA,NA
+"resumo_espacial_vetorizado","function",NA,NA,NA,NA
+"identificar_setores","function",NA,NA,NA,NA
+"padronizar_cnefe","function",NA,NA,NA,NA
+"agregar_grupos","function",NA,NA,NA,NA
+"agregar_cnefe","function",NA,NA,NA,NA
+"codigo_uf","stem",111.578,99,2026-12-04 21:40:37.778825,NA
+"padronizacao_6a2dd8720852de63","branch",90.172,125663985,2026-12-04 21:44:55.296099,NA
+"padronizacao_ac43d1576d2997d8","branch",92.594,127769528,2026-12-04 21:44:57.749349,NA
+"padronizacao_62e38ea62f751709","branch",126.953,165789245,2026-12-04 21:45:32.265061,NA
+"padronizacao_e308256831251b43","branch",133.422,185592031,2026-12-04 21:45:38.577669,NA
+"padronizacao_308eefc52e9d160c","branch",62.641,100863924,2026-12-04 21:46:00.593435,NA
+"padronizacao_176747d234e78ce7","branch",65.578,105506890,2026-12-04 21:46:05.796538,NA
+"padronizacao_b355b7eb370d2aca","branch",43.625,80162607,2026-12-04 21:46:19.155991,NA
+"padronizacao_7488a51c9a82beb2","branch",171.031,251692128,2026-12-04 21:46:16.187217,NA
+"padronizacao_565f3919d0f53bbb","branch",40.032,81727664,2026-12-04 21:46:22.702883,NA
+"padronizacao_7c44cfc6f881c6b3","branch",18.375,22216473,2026-12-04 21:46:39.328041,NA
+"padronizacao_2ff1f02ee742c8a9","branch",37.406,69335335,2026-12-04 21:46:44.906154,NA
+"padronizacao_851e789f3dd0a76c","branch",27.281,44330424,2026-12-04 21:46:48.249921,NA
+"padronizacao_8b2c5c84a69f5ac7","branch",25.875,45565888,2026-12-04 21:46:50.546804,NA
+"padronizacao_98d544a3db65ea1e","branch",51.859,82045452,2026-12-04 21:46:54.687464,NA
+"padronizacao_5e9538e7c80e3eda","branch",24.406,39318679,2026-12-04 21:47:05.843777,NA
+"padronizacao_9d16078d0565d102","branch",25.765,40354485,2026-12-04 21:47:12.453213,NA
+"padronizacao_4cb58bce9c662c3e","branch",24.765,34402301,2026-12-04 21:47:14.281394,NA
+"padronizacao_2cbce6f93667121e","branch",23.407,33226394,2026-12-04 21:47:20.10961,NA
+"padronizacao_b8f1e77d3c4af9b9","branch",30.344,42900666,2026-12-04 21:47:23.359649,NA
+"padronizacao_1743df46d83bff20","branch",16.532,19821604,2026-12-04 21:47:33.87541,NA
+"padronizacao_49b62eb9e727b2ca","branch",26.453,34664057,2026-12-04 21:47:34.016035,NA
+"padronizacao_2bf8ec760bf9da2d","branch",7.656,6723038,2026-12-04 21:47:35.328537,NA
+"padronizacao_b63060ddf7050652","branch",22.672,24860878,2026-12-04 21:47:36.734819,NA
+"padronizacao_5f3a1db2a1ed19d8","branch",19.687,18718447,2026-12-04 21:47:44.141121,NA
+"padronizacao_f577c7465e62e3f0","branch",8.515,5713524,2026-12-04 21:47:44.454676,NA
+"padronizacao_de2f915e1fc586a2","branch",10.156,9246041,2026-12-04 21:47:45.969259,NA
+"padronizacao_47f3f01126b24c5b","branch",311.313,447940247,2026-12-04 21:48:36.156903,NA
+"padronizacao","pattern",1538.515,2246151935,NA,NA
+"identificacao_setor_ac43d1576d2997d8","branch",98.218,116566336,2026-12-04 21:49:25.141521,NA
+"identificacao_setor_62e38ea62f751709","branch",123.156,162842889,2026-12-04 21:49:48.407416,NA
+"identificacao_setor_e308256831251b43","branch",123.094,178125833,2026-12-04 21:49:48.297913,NA
+"identificacao_setor_7488a51c9a82beb2","branch",151.11,234355412,2026-12-04 21:50:09.298046,NA
+"identificacao_setor_6a2dd8720852de63","branch",89.953,114508957,2026-12-04 21:50:12.54806,NA
+"identificacao_setor_47f3f01126b24c5b","branch",220.532,422835681,2026-12-04 21:51:17.454808,NA
+"agregacao_418dce597e3f6466","branch",1044.203,149829975,2026-12-04 22:07:40.164329,NA
+"agregacao_97b10da978e10810","branch",1141.141,160849451,2026-12-04 22:08:30.555263,NA
+"identificacao_setor_308eefc52e9d160c","branch",50.437,95566842,2026-12-04 22:08:38.992888,NA
+"agregacao_f49b991a1c111e6d","branch",1162.578,142233247,2026-12-04 22:09:13.633819,NA
+"identificacao_setor_176747d234e78ce7","branch",49.375,100119903,2026-12-04 22:09:26.02453,NA
+"identificacao_setor_b355b7eb370d2aca","branch",44.328,74954331,2026-12-04 22:10:04.587355,NA
+"agregacao_a4d269924d5fe6ad","branch",1459.016,211819374,2026-12-04 22:14:10.135723,NA
+"identificacao_setor_565f3919d0f53bbb","branch",40.719,77804980,2026-12-04 22:15:00.198432,NA
+"agregacao_7425ce70f466bd25","branch",365.063,58257019,2026-12-04 22:16:12.745885,NA
+"identificacao_setor_98d544a3db65ea1e","branch",43.25,75668276,2026-12-04 22:17:02.527103,NA
+"agregacao_40cdde58330df390","branch",765.656,114896173,2026-12-04 22:22:13.748474,NA
+"agregacao_0c269773bfdb1be4","branch",822.125,127424050,2026-12-04 22:22:22.889136,NA
+"identificacao_setor_7c44cfc6f881c6b3","branch",13.984,22799802,2026-12-04 22:22:40.920496,NA
+"identificacao_setor_2ff1f02ee742c8a9","branch",28.015,65759950,2026-12-04 22:22:46.233025,NA
+"agregacao_b7fc70550231b77e","branch",496.078,83524332,2026-12-04 22:23:18.436361,NA
+"agregacao_c46fed4c6d09ba23","branch",46.406,5647468,2026-12-04 22:23:28.077634,NA
+"identificacao_setor_851e789f3dd0a76c","branch",28.906,42292053,2026-12-04 22:23:56.358462,NA
+"identificacao_setor_8b2c5c84a69f5ac7","branch",22.593,42481302,2026-12-04 22:24:00.561874,NA
+"agregacao_e87466f5a55d880c","branch",2172.922,315910946,2026-12-04 22:26:25.687686,NA
+"agregacao_07e5c09f938b0f1b","branch",569.641,90041975,2026-12-04 22:26:35.125244,NA
+"identificacao_setor_5e9538e7c80e3eda","branch",15.062,35896317,2026-12-04 22:26:47.062873,NA
+"identificacao_setor_9d16078d0565d102","branch",18.672,36384224,2026-12-04 22:26:57.187899,NA
+"agregacao_5d524ef7386efcb3","branch",282.14,44515710,2026-12-04 22:28:40.34479,NA
+"identificacao_setor_4cb58bce9c662c3e","branch",25.938,33819393,2026-12-04 22:29:09.954554,NA
+"agregacao_82fa35b2e7653245","branch",387.172,69139365,2026-12-04 22:29:14.829389,NA
+"agregacao_5d4d92e145675c6b","branch",332.734,58878912,2026-12-04 22:29:34.782648,NA
+"identificacao_setor_b8f1e77d3c4af9b9","branch",20.171,38198659,2026-12-04 22:29:39.267456,NA
+"identificacao_setor_2cbce6f93667121e","branch",18.203,29135103,2026-12-04 22:29:56.704652,NA
+"agregacao_65f2bc4ab16a67eb","branch",222.797,46169330,2026-12-04 22:30:42.097381,NA
+"identificacao_setor_49b62eb9e727b2ca","branch",20.141,32676064,2026-12-04 22:31:05.205225,NA
+"agregacao_686d078632b11b29","branch",333.297,51489677,2026-12-04 22:32:22.924504,NA
+"identificacao_setor_b63060ddf7050652","branch",19.406,24295251,2026-12-04 22:32:47.268439,NA
+"agregacao_03bdcd8eed31d44a","branch",223.375,38935698,2026-12-04 22:32:55.299837,NA
+"identificacao_setor_1743df46d83bff20","branch",12.609,18004875,2026-12-04 22:33:10.096787,NA
+"agregacao_1e2b62e0d4e8ebc3","branch",276,47317462,2026-12-04 22:34:16.628485,NA
+"agregacao_296814fbcd83225b","branch",272.969,43183159,2026-12-04 22:34:31.081702,NA
+"identificacao_setor_5f3a1db2a1ed19d8","branch",17.782,16517171,2026-12-04 22:34:36.800509,NA
+"identificacao_setor_2bf8ec760bf9da2d","branch",8.859,6402947,2026-12-04 22:34:42.863051,NA
+"agregacao_e8bb58d7a582c3aa","branch",250.781,38717875,2026-12-04 22:35:18.488276,NA
+"identificacao_setor_de2f915e1fc586a2","branch",8.36,8273691,2026-12-04 22:35:29.254019,NA
+"agregacao_4862deacf37ea271","branch",49.718,9563686,2026-12-04 22:35:33.457162,NA
+"identificacao_setor_f577c7465e62e3f0","branch",8.172,5402319,2026-12-04 22:35:43.472823,NA
+"identificacao_setor","pattern",1321.045,2111688561,NA,NA
+"agregacao_6e2cb31d9b3dad4d","branch",153.453,26360759,2026-12-04 22:35:45.410343,NA
+"agregacao_929c651ce10ac41e","branch",202.469,34896152,2026-12-04 22:36:11.332382,NA
+"agregacao_dd4c6fb4491ee05f","branch",42.656,7051765,2026-12-04 22:36:27.348108,NA
+"agregacao_7db3802ab4422bb4","branch",113.203,25873509,2026-12-04 22:36:31.004375,NA
+"agregacao_67050503dc4df616","branch",67.031,12077919,2026-12-04 22:36:37.035726,NA
+"agregacao_4a964d365430dc1f","branch",3909.687,574172784,2026-12-04 22:56:33.262621,NA
+"agregacao","pattern",17164.311,2588777772,NA,NA
+"uniao_agregados","stem",1546.015,2098656675,2026-12-04 23:22:30.866546,NA

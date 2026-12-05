@@ -1,0 +1,60 @@
+- The project is out-of-sync -- use `renv::status()` for details.
+arquivos de entrada: 324 | threads: 16 
+duckdb is storing downloaded extensions and secrets under ~/.duckdb:
+ℹ C:\Users\r1701707/.duckdb
+This persists across sessions and is shared with the DuckDB CLI and other clients.
+ℹ Run duckdb(shared_home = FALSE) to use a temporary directory instead.
+ℹ See ?duckdb_storage for details and alternatives.
+ℹ Agregando caso municipio
+✔ Agregando caso municipio [1.4s]
+
+ℹ Agregando caso municipio_cep
+✔ Agregando caso municipio_cep [4.3s]
+
+ℹ Agregando caso municipio_cep_localidade
+✔ Agregando caso municipio_cep_localidade [7.6s]
+
+ℹ Agregando caso municipio_localidade
+✔ Agregando caso municipio_localidade [7.1s]
+
+ℹ Agregando caso municipio_logradouro
+✔ Agregando caso municipio_logradouro [21.6s]
+
+ℹ Agregando caso municipio_logradouro_cep
+✔ Agregando caso municipio_logradouro_cep [24.5s]
+
+ℹ Agregando caso municipio_logradouro_cep_localidade
+✔ Agregando caso municipio_logradouro_cep_localidade [35s]
+
+ℹ Agregando caso municipio_logradouro_localidade
+✔ Agregando caso municipio_logradouro_localidade [30.7s]
+
+ℹ Agregando caso municipio_logradouro_numero
+✔ Agregando caso municipio_logradouro_numero [3m 15.5s]
+
+ℹ Agregando caso municipio_logradouro_numero_cep
+✔ Agregando caso municipio_logradouro_numero_cep [3m 33.9s]
+
+ℹ Agregando caso municipio_logradouro_numero_cep_localidade
+✔ Agregando caso municipio_logradouro_numero_cep_localidade [4m 59.6s]
+
+ℹ Agregando caso municipio_logradouro_numero_localidade
+✔ Agregando caso municipio_logradouro_numero_localidade [4m 23.2s]
+
+
+total: 1113.7 s (18.6 min)
+                                       caso MB_novo MB_ref identico
+                                  municipio     0.2    0.2    FALSE
+                              municipio_cep    11.3   11.3    FALSE
+                   municipio_cep_localidade    29.4   29.4    FALSE
+                       municipio_localidade    11.3   11.3    FALSE
+                       municipio_logradouro    58.0   58.0    FALSE
+                   municipio_logradouro_cep    71.1   71.1    FALSE
+        municipio_logradouro_cep_localidade    99.2   99.2    FALSE
+            municipio_logradouro_localidade    87.5   87.5    FALSE
+                municipio_logradouro_numero   399.1  399.1    FALSE
+            municipio_logradouro_numero_cep   424.6  424.6    FALSE
+ municipio_logradouro_numero_cep_localidade   463.4  463.4    FALSE
+     municipio_logradouro_numero_localidade   443.7  443.7    FALSE
+
+12/12 identicos: FALSE 

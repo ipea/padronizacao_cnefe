@@ -1,0 +1,90 @@
+
+
+✔ Agregando caso 1 [14s]
+
+✔ Agregando caso 2 [11.6s]
+
+✔ Agregando caso 3 [12.4s]
+
+✔ Agregando caso 4 [10.2s]
+
+✔ Agregando caso 5 [2.2s]
+
+✔ Agregando caso 6 [2s]
+
+✔ Agregando caso 7 [1.8s]
+
+✔ Agregando caso 8 [1.3s]
+
+✔ Agregando caso 9 [1.3s]
+
+✔ Agregando caso 10 [981ms]
+
+✔ Agregando caso 11 [871ms]
+
+✔ Agregando caso 12 [1.3s]
+
+agregar_cnefe AC: 83.7 s, 12 arquivos
+Field
+desvio_metros: int32
+linhas: 203952 vs antes 203952 
+pareadas: 203952 | min desvio: 6 | inteiro: TRUE 
+desvio mudou: 21857 | lon/lat mudou: 21547 
+Error in `[.data.table`(m, , .(grupos = .N, desvio6_antes = sum(desvio_metros_antes <=  : 
+  Column 5 of result for group 4 is type 'double' but expecting type 'integer'. Column types must be consistent for each group.
+Calls: print -> [ -> [.data.table
+Execution halted
+
+
+    n_casos grupos desvio6_antes desvio6_depois mediana_antes mediana_depois
+      <int>  <int>         <int>          <int>         <num>          <num>
+ 1:       1 177653        177653         177653           6.0            6.0
+ 2:       2  18707         18595           2108           6.0           10.0
+ 3:       3   3425          1168            469           7.4           13.0
+ 4:       4   1452           737            480           6.0           12.0
+ 5:       5    887           537            345           6.0           10.0
+ 6:       6    561           378            264           6.0            9.0
+ 7:       7    278           162            101           6.0           12.0
+ 8:       8    278           192            136           6.0            7.0
+ 9:       9    148            90             51           6.0           14.5
+10:      10     93            63             51           6.0            6.0
+11:      11     85            40             17           9.9           22.0
+12:      12     78            54             39           6.0            6.5
+13:      13     38            22             12           6.0           14.5
+14:      14     31            17             12           6.0           18.0
+15:      15     23            11              6           9.0           16.0
+16:      16    104            93             87           6.0            6.0
+17:      17     15             8              2           6.0           26.0
+18:      18     11             5              4           7.2           14.0
+19:      19      7             2              1          18.7           22.0
+20:      20      9             7              6           6.0            6.0
+21:      21     69            31             31           8.5            9.0
+    n_casos grupos desvio6_antes desvio6_depois mediana_antes mediana_depois
+      <int>  <int>         <int>          <int>         <num>          <num>
+    media_antes media_depois
+          <num>        <num>
+ 1:         6.0          6.0
+ 2:         6.0         89.0
+ 3:        39.8        174.6
+ 4:        62.7        143.3
+ 5:        65.9        123.5
+ 6:        62.3         97.9
+ 7:       112.9        170.7
+ 8:        42.5         52.9
+ 9:        35.6         70.7
+10:       109.3        145.7
+11:       168.6        204.8
+12:        55.1         68.9
+13:        24.7         49.8
+14:        15.7         20.0
+15:        14.8         20.7
+16:         8.6         12.7
+17:        70.1        104.3
+18:        13.2         15.5
+19:        59.0         81.4
+20:        12.3         17.0
+21:       130.3        130.5
+    media_antes media_depois
+          <num>        <num>
+linhas com desvio menor que antes (so grupos > 20 re-aparados esperados): 78 com n<=20; 0 com n>20
+tamanho caso 1 AC: antes 2.68 MB, depois 2.72 MB

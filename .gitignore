@@ -4,3 +4,22 @@
 .Ruserdata
 /data/
 logs/
+data_raw/*.xlsx*
+quality_reports/**/depois/
+bash.exe.stackdump
+
+# documentos de trabalho do fluxo com o Claude: so locais
+quality_reports/session_logs/
+quality_reports/plans/
+quality_reports/specs/
+quality_reports/merges/
+# dados intermediarios e artefatos de render dos relatorios de issue (regeneraveis a partir do .qmd / .R)
+quality_reports/**/*.parquet
+# (as figuras figure-commonmark ficam: os .md dos relatorios apontam para elas)
+quality_reports/**/*_files/*
+!quality_reports/**/*_files/figure-commonmark/
+quality_reports/**/*_cache/
+quality_reports/**/*.html
+quality_reports/**/*.rdx
+quality_reports/**/*.rdb
+quality_reports/**/*.RData

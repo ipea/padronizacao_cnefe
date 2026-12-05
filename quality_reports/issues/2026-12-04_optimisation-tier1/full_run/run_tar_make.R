@@ -1,0 +1,10 @@
+# Full pipeline run after Tier 1 + item 5 (2026-12-04). Launched from the repo root with R 4.6.1.
+t0 <- Sys.time()
+cat("start:", format(t0), "\n")
+targets::tar_make(reporter = "timestamp")
+t1 <- Sys.time()
+cat("end:", format(t1), "\n")
+cat(sprintf("wall-clock: %.1f min\n", as.numeric(difftime(t1, t0, units = "mins"))))
+m <- targets::tar_meta(fields = c("name", "type", "seconds", "bytes", "time", "error"), complete_only = FALSE)
+write.csv(m, "quality_reports/issues/2026-12-04_optimisation-tier1/full_run/meta_after.csv", row.names = FALSE)
+print(targets::tar_meta(fields = error, complete_only = TRUE))

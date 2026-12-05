@@ -2,13 +2,28 @@
 # versao_dados <- tar_read(versao_dados)
 unir_cnefe_agregado <- function(arqs_agregados, versao_dados) {
 
-  tmpdb <- tempfile(fileext = ".duckdb")
-  con <- duckdb::dbConnect(duckdb::duckdb(), dbdir = tmpdb)
-  on.exit(duckdb::dbDisconnect(con), add = TRUE)
+  # banco em memoria: nada eh materializado, o COPY abaixo le os parquets, ordena e
+  # grava em um unico passo (antes: CREATE TABLE em disco + COPY de volta, 2 escritas).
+  # O sort pode extravasar para disco, dai o temp_directory explicito.
+  tmpdir <- tempfile("duckdb_uniao_")
+  dir.create(tmpdir)
+  con <- duckdb::dbConnect(duckdb::duckdb())
+  on.exit(
+    {
+      duckdb::dbDisconnect(con)
+      unlink(tmpdir, recursive = TRUE)
+    },
+    add = TRUE
+  )
 
+  # este target roda sozinho no final (deployment = "main"), entao usa todos os
+  # nucleos, nao o teto de 40 % reservado aos branches concorrentes.
   n <- DBI::dbExecute(
     con,
-    glue::glue("SET threads TO {getOption('targets.max_n_threads')};")
+    glue::glue(
+      "SET threads TO {parallelly::availableCores()};
+       SET temp_directory = '{normalizePath(tmpdir, winslash = '/')}';"
+    )
   )
 
   tipos_agr <- unique(basename(dirname(dirname(arqs_agregados))))
@@ -29,9 +44,11 @@ unir_cnefe_agregado <- function(arqs_agregados, versao_dados) {
         glue::glue("DESCRIBE SELECT * FROM READ_PARQUET('{f1}');")
       )$column_name
 
-      # colunas para dar sort
+      # colunas para dar sort. code_muni entra logo apos municipio para que a chave de
+      # ordenacao seja unica por linha (nao ha municipios homonimos dentro de uma UF,
+      # entao isso nao altera a ordem; garante que a saida seja deterministica).
       order_cols <- intersect(
-        c("estado", "municipio", "logradouro", "numero", "cep", "localidade"),
+        c("estado", "municipio", "code_muni", "logradouro", "numero", "cep", "localidade"),
         cols
       )
 
@@ -44,16 +61,6 @@ unir_cnefe_agregado <- function(arqs_agregados, versao_dados) {
         collapse = ", "
       )
 
-      # query de leituras de todos os parquets e sorting de linhas pelas colunas-chave
-      query <- glue::glue(
-        "CREATE OR REPLACE TABLE agr AS
-          SELECT *
-          FROM READ_PARQUET([{lista_arqs}])
-          ORDER BY {order_sql};"
-          )
-
-      n <- DBI::dbExecute(conn = con, query)
-
       dir_agr <- file.path(
         "./data/cnefe_final_agregado_geocodebr/2022",
         versao_dados
@@ -65,11 +72,15 @@ unir_cnefe_agregado <- function(arqs_agregados, versao_dados) {
 
       arq_destino <- file.path(dir_agr, glue::glue("{tipo}.parquet"))
 
+      # le os parquets de todas as UFs, ordena pelas colunas-chave e grava o parquet nacional
+      # em um unico passo, sem tabela intermediaria
       n <- DBI::dbExecute(
         con,
         glue::glue(
           "COPY
-            (SELECT * FROM agr)
+            (SELECT *
+             FROM READ_PARQUET([{lista_arqs}])
+             ORDER BY {order_sql})
             TO '{arq_destino}'
             (FORMAT parquet, COMPRESSION zstd, COMPRESSION_LEVEL 20);"
         )

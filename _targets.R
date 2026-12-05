@@ -39,6 +39,8 @@ tar_option_set(
   # Packages essentials --------------------------------------------------------
   packages = c('arrow',
                'ipeadatalake',
+               'curl',
+               'readxl',
                'crew',
                'data.table',
                'remotes',
@@ -71,13 +73,19 @@ tar_source("./R")
 list(
   tar_target(
     name = versao_dados,
-    command = "v0.5.0",
+    command = "v0.6.0",
     deployment = "main"
     ),
 
+  # UFs em ordem decrescente de tamanho (populacao 2022, proxy do numero de
+  # enderecos), nao na ordem IBGE: o crew despacha os branches nesta ordem, e com
+  # SP na 20a posicao o fim da rodada ficava com SP sozinho em um worker (~1 h de
+  # agregacao com os demais ociosos). Os nomes dos branches dependem do valor, nao
+  # da posicao, entao reordenar nao invalida branches ja calculados.
   tar_target(
     name = codigo_uf,
-    as.integer(enderecobr::codigos_estados$codigo_estado),
+    c(35L, 31L, 33L, 29L, 43L, 41L, 23L, 26L, 52L, 15L, 42L, 21L, 53L, 32L,
+      25L, 24L, 22L, 13L, 51L, 50L, 27L, 28L, 11L, 17L, 16L, 12L, 14L),
     deployment = "main"
   ),
 
@@ -88,10 +96,19 @@ list(
     format = "file"
   ),
 
+  # historico de formacao dos setores (IBGE): liga cada setor publicado de 2022 ao
+  # seu codigo preliminar de 2022 e ao de 2010. xlsx gitignored, parquet versionado.
+  tar_target(
+    name = historico_setores,
+    command = download_historico_setores(),
+    format = "file",
+    deployment = "main"
+  ),
+
   # identifica o setor censitario ao qual cada endereco pertence
   tar_target(
     name = identificacao_setor,
-    command = identificar_setores(codigo_uf, census_tracts_2022),
+    command = identificar_setores(codigo_uf, census_tracts_2022, historico_setores),
     pattern = map(codigo_uf),
     format = "file"
   ),
@@ -138,7 +155,7 @@ list(
 #   FUN = function(x){
 #
 #     message(x)
-#     identificar_setores(x, census_tracts_2022)
+#     identificar_setores(x, census_tracts_2022, historico_setores)
 #
 #   }
 # )

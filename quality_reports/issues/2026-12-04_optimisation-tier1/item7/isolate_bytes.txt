@@ -1,0 +1,34 @@
+
+
+municipio      antigo_disco    thr= 6 sem_code_muni  bytes=   150472  md5==ref: TRUE
+municipio      antigo_disco    thr= 6 com_code_muni  bytes=   150472  md5==ref: TRUE
+municipio      antigo_disco    thr=16 sem_code_muni  bytes=   150472  md5==ref: TRUE
+municipio      antigo_disco    thr=16 com_code_muni  bytes=   150472  md5==ref: TRUE
+municipio      antigo_memoria  thr= 6 sem_code_muni  bytes=   150472  md5==ref: TRUE
+municipio      antigo_memoria  thr= 6 com_code_muni  bytes=   150472  md5==ref: TRUE
+municipio      antigo_memoria  thr=16 sem_code_muni  bytes=   150472  md5==ref: TRUE
+municipio      antigo_memoria  thr=16 com_code_muni  bytes=   150472  md5==ref: TRUE
+municipio      direto_memoria  thr= 6 sem_code_muni  bytes=   150558  md5==ref: FALSE
+municipio      direto_memoria  thr= 6 com_code_muni  bytes=   150558  md5==ref: FALSE
+municipio      direto_memoria  thr=16 sem_code_muni  bytes=   150558  md5==ref: FALSE
+municipio      direto_memoria  thr=16 com_code_muni  bytes=   150558  md5==ref: FALSE
+municipio      direto_disco    thr= 6 sem_code_muni  bytes=   150558  md5==ref: FALSE
+municipio      direto_disco    thr= 6 com_code_muni  bytes=   150558  md5==ref: FALSE
+municipio      direto_disco    thr=16 sem_code_muni  bytes=   150558  md5==ref: FALSE
+municipio      direto_disco    thr=16 com_code_muni  bytes=   150558  md5==ref: FALSE
+municipio_cep  antigo_disco    thr= 6 sem_code_muni  bytes= 11304650  md5==ref: TRUE
+municipio_cep  antigo_disco    thr= 6 com_code_muni  bytes= 11304650  md5==ref: TRUE
+municipio_cep  antigo_disco    thr=16 sem_code_muni  bytes= 11304650  md5==ref: TRUE
+municipio_cep  antigo_disco    thr=16 com_code_muni  bytes= 11304650  md5==ref: TRUE
+municipio_cep  antigo_memoria  thr= 6 sem_code_muni  bytes= 11304650  md5==ref: TRUE
+municipio_cep  antigo_memoria  thr= 6 com_code_muni  bytes= 11304650  md5==ref: TRUE
+municipio_cep  antigo_memoria  thr=16 sem_code_muni  bytes= 11304650  md5==ref: TRUE
+municipio_cep  antigo_memoria  thr=16 com_code_muni  bytes= 11304650  md5==ref: TRUE
+municipio_cep  direto_memoria  thr= 6 sem_code_muni  bytes= 11307898  md5==ref: FALSE
+municipio_cep  direto_memoria  thr= 6 com_code_muni  bytes= 11307898  md5==ref: FALSE
+municipio_cep  direto_memoria  thr=16 sem_code_muni  bytes= 11307898  md5==ref: FALSE
+municipio_cep  direto_memoria  thr=16 com_code_muni  bytes= 11307898  md5==ref: FALSE
+municipio_cep  direto_disco    thr= 6 sem_code_muni  bytes= 11307898  md5==ref: FALSE
+municipio_cep  direto_disco    thr= 6 com_code_muni  bytes= 11307898  md5==ref: FALSE
+municipio_cep  direto_disco    thr=16 sem_code_muni  bytes= 11307898  md5==ref: FALSE
+municipio_cep  direto_disco    thr=16 com_code_muni  bytes= 11307898  md5==ref: FALSE
