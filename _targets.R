@@ -77,9 +77,15 @@ list(
     deployment = "main"
     ),
 
+  # UFs em ordem decrescente de tamanho (populacao 2022, proxy do numero de
+  # enderecos), nao na ordem IBGE: o crew despacha os branches nesta ordem, e com
+  # SP na 20a posicao o fim da rodada ficava com SP sozinho em um worker (~1 h de
+  # agregacao com os demais ociosos). Os nomes dos branches dependem do valor, nao
+  # da posicao, entao reordenar nao invalida branches ja calculados.
   tar_target(
     name = codigo_uf,
-    as.integer(enderecobr::codigos_estados$codigo_estado),
+    c(35L, 31L, 33L, 29L, 43L, 41L, 23L, 26L, 52L, 15L, 42L, 21L, 53L, 32L,
+      25L, 24L, 22L, 13L, 51L, 50L, 27L, 28L, 11L, 17L, 16L, 12L, 14L),
     deployment = "main"
   ),
 

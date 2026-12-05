@@ -182,10 +182,25 @@ Do not re-propose geodesic distance for speed or "accuracy": the input error dom
 `padronizar_unicos()` (unique + `match()`): 13 → 6 s (AC), 30 → 9 s (RO), byte-identical. Any new
 per-row string standardisation should follow the same pattern.
 
-[LEARN:perf] Optimisation reviews that are **not** Tier 1 and remain open (2026-12-04 plan):
-largest-UF-first `codigo_uf` (SP is 20th; run ends with SP alone), step-4 nearest-tract query
-(`arg_min` + bbox prefilter, 10× on synthetic), direct `COPY` in `unir_cnefe_agregado()` (skip the
-on-disk `agr` table; add `code_muni` to the sort key). Each needs one before/after check.
+[LEARN:perf] Tier 2 of the 2026-12-04 plan, status: **item 5 done** — `codigo_uf` is a hard-coded
+size-descending vector (SP first) so the run no longer ends with SP alone on one worker; the
+last full run's `tar_meta` had the SP `agregacao` branch at 38 497 s against 162 128 s total.
+**Item 6 dropped** — on RJ step 4 receives 75 points and the current query takes 1.0 s; the
+"minutes per município" estimate came from synthetic data, the four-step assignment leaves almost
+nothing for step 4. Do not re-propose. **Item 7 open** — direct `COPY` in `unir_cnefe_agregado()`
+(skip the on-disk `agr` table; add `code_muni` to the sort key); verifiable only by md5 against the
+national files after a full run — the 2026-12-04 full run (v0.6.0, `dev_optimization`) produced
+them, so item 7 can now be verified against `data/cnefe_final_agregado_geocodebr/2022/v0.6.0/`.
+
+[LEARN:perf] Measured effect of Tier 1 + item 5 on the full `tar_make()` (2026-12-04, 16 cores,
+`ncores = floor(0.40 * freeCores())`): wall-clock **1 h 44 min**, 0 errors; `agregacao` Σ branch
+seconds 162 128 → 17 164 (9.4×, SP 38 497 → 3 910 s), `padronizacao` 2.3×, `identificacao_setor`
+1.07×, `uniao_agregados` unchanged (1 546 s — the remaining single-threaded tail, 25 % of the wall
+clock). Previous wall-clock, reconstructed from `tar_meta` times: 15.5–22.5 h → end-to-end ≈ 9–13×. Details:
+`quality_reports/issues/2026-12-04_optimisation-tier1/README.md`, "Full run". When reading back a
+parquet, test 6-dp rounding as `float32(round(x, 6)) == x`, never `x * 1e6` integrality — the
+columns are float32.
+
 
 [LEARN:env] Bash heredocs in the Claude Code tool drop one level of backslash escaping (`"\\S+"`
 arrives as `"\S+"`, a parse error in R). Write R files with the Edit/Write tools, not heredocs.

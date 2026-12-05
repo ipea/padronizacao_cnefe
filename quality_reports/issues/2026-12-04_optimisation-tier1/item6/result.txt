@@ -1,0 +1,6 @@
+UF 33: step-4 points = 75; tracts in UF = 41700 
+q_atual (QUALIFY ROW_NUMBER): 1.0 s, 75 rows 
+q_a (arg_min): 0.3 s, 75 rows; same code_sector: 75 / 75 
+q_b (prefilter+arg_min): 0.1 s, 75 rows; same code_sector: 75 / 75 
+candidate pairs before prefilter: 14944 (199 per point) 
+identificar_setores total (incl. snippet): 61.4 s

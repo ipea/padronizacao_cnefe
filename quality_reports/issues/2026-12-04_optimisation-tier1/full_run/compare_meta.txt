@@ -1,0 +1,66 @@
+
+NOTE: Dependency discovery took 46 seconds during snapshot.
+Consider using .renvignore to ignore files, or switching to explicit snapshots.
+See `?renv::dependencies` for more information.
+
+- The project is out-of-sync -- use `renv::status()` for details.
+                  alvo n_antes n_depois total_s_antes total_s_depois
+                <char>   <int>    <int>         <num>          <num>
+1:           agregacao      27       27     162127.94       17164.31
+2:        padronizacao      27       27       3563.45        1538.51
+3:     uniao_agregados       1        1       1496.88        1546.02
+4: identificacao_setor      27       27       1416.39        1321.05
+5:       census_tracts       1        2         77.05         142.91
+6:           codigo_uf       1        1         59.03         111.58
+7:        versao_dados       1        1         42.42          42.42
+8:   historico_setores       1        1         30.14          30.14
+   max_s_antes max_s_depois tot_GB_antes tot_GB_depois ganho_total ganho_max
+         <num>        <num>        <num>         <num>       <num>     <num>
+1:    38497.22      3909.69    2.589e+00     2.589e+00        9.45      9.85
+2:      838.08       311.31    2.246e+00     2.246e+00        2.32      2.69
+3:     1496.88      1546.02    2.099e+00     2.099e+00        0.97      0.97
+4:      243.36       220.53    2.112e+00     2.112e+00        1.07      1.10
+5:       77.05        77.05    1.202e+00     1.427e+00        0.54      1.00
+6:       59.03       111.58    1.000e-07     9.900e-08        0.53      0.53
+7:       42.42        42.42    5.900e-08     5.900e-08        1.00      1.00
+8:       30.14        30.14    9.216e-02     9.216e-02        1.00      1.00
+
+agregacao por branch (ordenado por antes):
+                          name     antes   depois                time ganho
+                        <char>     <num>    <num>              <POSc> <num>
+ 1: agregacao_4a964d365430dc1f 38497.219 3909.687 2026-12-04 22:56:33  9.85
+ 2: agregacao_e87466f5a55d880c 20930.516 2172.922 2026-12-04 22:26:25  9.63
+ 3: agregacao_f49b991a1c111e6d 14837.235 1162.578 2026-12-04 22:09:13 12.76
+ 4: agregacao_a4d269924d5fe6ad 13172.563 1459.016 2026-12-04 22:14:10  9.03
+ 5: agregacao_418dce597e3f6466  9799.016 1044.203 2026-12-04 22:07:40  9.38
+ 6: agregacao_97b10da978e10810  9686.907 1141.141 2026-12-04 22:08:30  8.49
+ 7: agregacao_40cdde58330df390  7520.406  765.656 2026-12-04 22:22:13  9.82
+ 8: agregacao_0c269773bfdb1be4  6473.734  822.125 2026-12-04 22:22:22  7.87
+ 9: agregacao_07e5c09f938b0f1b  5962.531  569.641 2026-12-04 22:26:35 10.47
+10: agregacao_b7fc70550231b77e  4556.937  496.078 2026-12-04 22:23:18  9.19
+11: agregacao_5d524ef7386efcb3  4077.610  282.140 2026-12-04 22:28:40 14.45
+12: agregacao_7425ce70f466bd25  3601.985  365.063 2026-12-04 22:16:12  9.87
+13: agregacao_82fa35b2e7653245  3149.782  387.172 2026-12-04 22:29:14  8.14
+14: agregacao_1e2b62e0d4e8ebc3  2489.593  276.000 2026-12-04 22:34:16  9.02
+15: agregacao_686d078632b11b29  2398.984  333.297 2026-12-04 22:32:22  7.20
+16: agregacao_5d4d92e145675c6b  2376.172  332.734 2026-12-04 22:29:34  7.14
+17: agregacao_03bdcd8eed31d44a  2236.172  223.375 2026-12-04 22:32:55 10.01
+18: agregacao_296814fbcd83225b  1977.875  272.969 2026-12-04 22:34:31  7.25
+19: agregacao_e8bb58d7a582c3aa  1732.234  250.781 2026-12-04 22:35:18  6.91
+20: agregacao_65f2bc4ab16a67eb  1544.750  222.797 2026-12-04 22:30:42  6.93
+21: agregacao_929c651ce10ac41e  1263.656  202.469 2026-12-04 22:36:11  6.24
+22: agregacao_6e2cb31d9b3dad4d  1214.047  153.453 2026-12-04 22:35:45  7.91
+23: agregacao_7db3802ab4422bb4   874.578  113.203 2026-12-04 22:36:31  7.73
+24: agregacao_c46fed4c6d09ba23   481.094   46.406 2026-12-04 22:23:28 10.37
+25: agregacao_67050503dc4df616   464.344   67.031 2026-12-04 22:36:37  6.93
+26: agregacao_4862deacf37ea271   450.672   49.718 2026-12-04 22:35:33  9.06
+27: agregacao_dd4c6fb4491ee05f   357.328   42.656 2026-12-04 22:36:27  8.38
+                          name     antes   depois                time ganho
+                        <char>     <num>    <num>              <POSc> <num>
+
+branches casados: 27 de 27 
+
+time span depois: 2026-08-08 21:24:02 2026-12-04 23:22:30 
+
+targets skipped (time igual ao antes):
+[1] "census_tracts_2022" "historico_setores"  "versao_dados"      

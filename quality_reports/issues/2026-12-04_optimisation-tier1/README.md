@@ -151,3 +151,97 @@ whether the 95th-percentile trim keeps one or both is decided by the last ULP of
 formula. This knife-edge pre-dates the change (terra had it too, deterministically); it is a
 property of INV-6 on n = 2, worth a future rule (e.g. keep both when n == 2) if the user wants.
 The RJ measurement above already used the asin form, i.e. the repo code.
+
+## Tier 2 (2026-12-04, branch `dev_optimization`)
+
+### Item 5 — largest UFs first (`_targets.R`, `codigo_uf`) — implemented
+Hard-coded size-descending vector (population 2022 as proxy) replaces the IBGE order; 27 codes,
+`setequal()` with `enderecobr::codigos_estados` verified. `tar_validate()` clean; `tar_outdated()`
+now also lists `codigo_uf` (value changed) — immaterial, everything downstream was already outdated.
+Not measured in isolation: the gain is the removed SP-alone tail, visible only in a full run.
+
+### Item 6 — step-4 nearest-tract query — measured on RJ, **not worth it**
+Instrumented copy of `identificar_setores()` (`item6/`), real RJ run in the sandbox (61 s total):
+step 4 receives **75 points** (of 8 887 214) against 41 700 tracts, 199 candidate pairs per point.
+Current `QUALIFY ROW_NUMBER()` query: **1.0 s**. Alternative (a) boundaries once + `arg_min`:
+0.3 s, 75/75 same `code_sector`. Alternative (b) exact planar prefilter + `arg_min`: 0.1 s, 75/75
+same. Ceiling of the change is ~1 s per UF; the plan's "minutes per large município" estimate came
+from synthetic data with far more step-4 points than the four-step assignment leaves. Dropped.
+
+### Item 7 — direct `COPY` in `unir_cnefe_agregado()` — not started
+Can only be verified by md5 against national files after the next full run.
+
+## Full run — `tar_make()` with Tier 1 + Tier 2 (2026-12-04, branch `dev_optimization`, user-approved)
+
+Launched from the repo root with R 4.6.1 via `full_run/run_tar_make.R`; log in `full_run/tar_make.log`,
+`tar_meta` snapshots in `full_run/meta_before.csv` (last run with the old code) and
+`full_run/meta_after.csv`, comparison script `full_run/compare_meta.R` (output `compare_meta.txt`).
+Working tree = commit `3469195` + item 5 (`_targets.R`, uncommitted). 16 cores on the machine,
+`ncores = floor(0.40 * freeCores())`.
+
+**Result: 83 targets completed, 3 skipped (`versao_dados`, `census_tracts_2022`, `historico_setores`),
+0 errors, wall-clock 1 h 44 min (106.0 min).** All 27 `agregacao` branch names matched the baseline
+(dynamic branches hash on the value of `codigo_uf`, so item 5's reordering did not rename them).
+
+| Target | Branches | Σ seconds before | Σ seconds after | Speed-up | Max branch before → after |
+|---|---|---|---|---|---|
+| `agregacao` | 27 | 162 128 | 17 164 | **9.4×** | 38 497 (SP, 10.7 h) → 3 910 (1.1 h), 9.9× |
+| `padronizacao` | 27 | 3 563 | 1 539 | 2.3× | 838 → 311, 2.7× |
+| `identificacao_setor` | 27 | 1 416 | 1 321 | 1.07× | 243 → 221 |
+| `uniao_agregados` | 1 | 1 497 | 1 546 | 0.97× (unchanged; item 7 not done) | — |
+| **Σ CPU, the four targets** | | **168 604 s (46.8 h)** | **21 570 s (6.0 h)** | **7.8×** | |
+
+Per-branch `agregacao` speed-ups range 6.2× – 14.5× (the smaller the UF, the smaller the gain —
+fixed costs dominate there).
+
+**Wall-clock before: 15.5 h at minimum (up to 22.5 h).** Not logged, reconstructed from the
+`time` column of `meta_before.csv` (`full_run/duration_before.R`): the previous run ended with
+`uniao_agregados` at 2026-12-04 09:22; its first `padronizacao` branch completed 2026-12-03 18:08
+(max branch 838 s, so launch no later than ~17:54), while `versao_dados` and `historico_setores`
+completed at 10:52 the same day. The 7 h gap between those is unexplained by the metadata (slow
+datalake reads in the same run, or an earlier partial run), hence the range. Against 1 h 44 min
+now, the end-to-end speed-up is **≈ 9–13×**. Output bytes per target are identical before/after
+to the GB (2.59 / 2.25 / 2.11 / 2.10 GB).
+
+### Read-back (`verification-protocol.md`), caso 1, `estado=RJ`
+
+- 12 case directories on disk (INV-1); national tables: 12 parquets, 2.10 GB, written 23:03–23:22.
+- Schema matches `schema_cnefe` (`logradouro`/`endereco_completo` `large_string`, `cep` string,
+  `code_muni` int32, `cod_setor` int64, `lon`/`lat`/`desvio_metros` float).
+- 2 657 168 rows; `numero` never NA (caso 1 filter).
+- `lon`/`lat`: `float32(round(x, 6)) == x` for every row (INV-4; a plain `x * 1e6` integrality test
+  is **not** valid on float32 — it fails by construction, max residual 5e-7).
+- `min(desvio_metros) = 6` (INV-5); 449 698 of 1 178 322 multi-point groups above the floor.
+- `cod_setor` NA ⇔ `n_setor > 1`: 0 violations either way (INV-7).
+
+Not verified: content identity with the previous `versao_dados` (inputs changed: RO re-release,
+new tract step, haversine) — by design, see "Decision 2026-12-04".
+
+## v0.5.0 vs v0.6.0 — national tables (2026-12-05, user request)
+
+Script `compare_versions/compare_v050_v060.R` (duckdb over `data/cnefe_final_agregado_geocodebr/2022/`),
+full output in `compare_versions/resultado.txt`, per-state CSVs alongside. v0.5.0 = shipped release
+(Sep 2026, old code); v0.6.0 = this run. Three input changes separate them: the RO re-release, the
+4-step tract assignment, and haversine. Rows are paired on the grouping key of each caso.
+
+**Rows.** Casos 1–4: +0.46 % nationally (caso 1: 50 225 509 → 50 454 983). **All of it is RO**
+(+89 %, 256 670 → 486 291 caso-1 rows — the re-released extract). Every other UF moves by
+≤ 30 rows (SP −13, SC +24, RR −17 …): the coordinate-quality filter keeps levels 5–6 only in tracts
+≤ 0.1 km², so a different tract assignment changes a handful of kept points. Casos 5–11: +0.26 to
++0.36 %, same pattern; caso 12 (`municipio`): 5 570 rows, unchanged.
+
+**`desvio_metros`.** Median identical in every caso and every UF (6.0 m in casos 1–4). Mean
++0.2–1.5 % (caso 1: 8.1 → 8.2 m; caso 8: 795.5 → 807.3 m), p95 +0 to +1.2 % — the haversine +0.3 %
+plus RO. Among paired rows, 1.3 % of caso-1 rows (661 675 / 50.2 M) changed `desvio_metros` by more
+than 0.05 m, with median change 0.0 m; in casos 5–11, 55–75 % of rows changed, median +0.1 to
++0.7 m (the +0.3 % becomes visible once `desvio` is in the tens of metres). Large moves are rare:
+caso 1 has 617 rows up by > 50 m and 51 down; caso 4 has 17 324 up / 204 down (trim knife-edge and
+RO/tract effects, as in the AC/RJ analysis above). Share of groups above the 6 m floor unchanged to
+3 dp (caso 1: 5.9 %).
+
+**Other.** `cod_setor` NA share slightly up (caso 1: 0.98 % → 1.03 %) — the new tract step assigns
+more groups to > 1 tract. `n_casos` changed on 642 paired caso-1 rows. Rows only in v0.5.0: 310
+(caso 1); only in v0.6.0: 229 784, of which 229 622 are RO.
+
+Bottom line: outside RO, v0.6.0 is the same table with `desvio_metros` ~0.3 % larger on multi-point
+groups, as the haversine decision predicted.
