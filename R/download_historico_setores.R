@@ -45,8 +45,7 @@ download_historico_setores <- function() {
       if (tentativa < max_tentativas) Sys.sleep(10 * tentativa)
     }
     if (!file.exists(arq_xlsx)) {
-      # sem rede para o IBGE, o parquet versionado no repo basta para
-      # identificar_setores(); devolve so ele (format = "file" exige caminhos que existem)
+      # sem rede para o IBGE, o parquet versionado no repo basta para identificar_setores()
       if (file.exists(arq_parquet)) {
         cli::cli_warn(c(
           "download do historico do IBGE falhou: {ultimo_erro}",
@@ -69,11 +68,11 @@ download_historico_setores <- function() {
   historico <- tryCatch(
     readxl::read_excel(arq_xlsx, sheet = 1, col_types = "text"),
     error = function(e) {
-      # um xlsx corrompido no cache falharia em toda execucao, ja que o download eh
-      # pulado quando o arquivo existe. apaga para a proxima rodada baixar de novo.
-      unlink(arq_xlsx)
-      stop("erro ao ler o xlsx do IBGE (arquivo apagado; rode de novo para baixar): ",
-           conditionMessage(e))
+      # o download eh pulado quando o arquivo existe, entao um xlsx corrompido falharia
+      # em toda execucao -- mas um erro de leitura tambem pode ser transitorio (arquivo
+      # aberto no Excel, falta de memoria). nao apaga por conta propria: diz o que fazer.
+      stop("erro ao ler o xlsx do IBGE: ", conditionMessage(e),
+           "\nse o arquivo estiver corrompido, apague ", arq_xlsx, " e rode de novo para baixar")
     }
   )
   data.table::setDT(historico)
@@ -107,5 +106,8 @@ download_historico_setores <- function() {
 
   cli::cli_progress_done()
 
-  return(c(arq_xlsx, arq_parquet))
+  # devolve so o parquet, em todos os caminhos: o xlsx eh cache (gitignored) e, se
+  # entrasse no hash do target, a disponibilidade da rede mudaria o conjunto de
+  # arquivos devolvido e invalidaria identificacao_setor inteiro sem mudanca de dados
+  return(arq_parquet)
 }

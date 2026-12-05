@@ -371,7 +371,7 @@ agregar_grupos <- function(cnefe_filtrado, colunas_agregacao, percentil) {
 #   identicas entre si. detalhes em
 #   quality_reports/issues/2026-12-04_optimisation-tier1/README.md.
 # - max() por grupo (gmax) e round(, 1) sao exatos.
-resumo_espacial_vetorizado <- function(cnefe_filtrado, percentil) {
+resumo_espacial_vetorizado <- function(cnefe_filtrado, percentil, n_minimo_aparo = 20L) {
   tamanho <- cnefe_filtrado[, .(n = .N), by = gid]
   gid_multi <- tamanho[n > 1L, gid]
 
@@ -391,7 +391,20 @@ resumo_espacial_vetorizado <- function(cnefe_filtrado, percentil) {
   ]
   pontos[centroide, on = "gid", `:=`(c_lon = i.c_lon, c_lat = i.c_lat)]
   pontos[, dist := distancia_haversine(c_lat, c_lon, lat, lon)]
-  pontos[, limite := quantile(dist, probs = percentil, names = FALSE, na.rm = FALSE), by = gid]
+
+  # o aparo so se aplica a grupos com mais de n_minimo_aparo pontos (decisao de
+  # 2026-12-05). o quantil tipo 7 em 0,95 fica abaixo do maximo sempre que
+  # (n - 1) * 0,95 nao eh inteiro, entao em grupos pequenos ele descartava o ponto
+  # mais distante mesmo sem outlier: com n = 2 o grupo colapsava em um dos dois
+  # enderecos (desvio 0 -> 6 m) em 99,5 % dos casos no RJ, porque as distancias
+  # ao centroide aritmetico diferem por fracoes de milimetro. com 20 pontos um
+  # unico ponto ja eh 5 % do grupo; abaixo disso "descartar 5 %" nao tem sentido.
+  pontos[tamanho, on = "gid", n := i.n]
+  pontos[, limite := Inf]
+  pontos[n > n_minimo_aparo,
+    limite := quantile(dist, probs = percentil, names = FALSE, na.rm = FALSE),
+    by = gid
+  ]
   aparados <- pontos[dist <= limite, .(gid, lon, lat)]
 
   # 2a etapa: re-centroide no conjunto aparado e raio que cobre os pontos retidos

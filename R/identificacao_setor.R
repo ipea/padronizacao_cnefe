@@ -73,6 +73,19 @@ identificar_setores <- function(codigo_uf,
     dplyr::mutate(in_22 = code_sector %in% setores_22) |>
     dplyr::compute()
 
+  # o unique() acima remove duplicatas de linha inteira, nao de code_address. as
+  # tentativas abaixo separam os pontos linha a linha (filter(!in_22)), entao um
+  # code_address repetido com code_sector diferente seria resolvido duas vezes e
+  # passaria pela checagem de contagem no fim; agregar_cnefe() ficaria com um dos
+  # dois setores em silencio. falhar aqui eh melhor.
+  contagem <- cnefe |>
+    dplyr::summarise(n = dplyr::n(), n_enderecos = dplyr::n_distinct(code_address)) |>
+    dplyr::collect()
+  if (contagem$n != contagem$n_enderecos) {
+    stop("erro: ", contagem$n - contagem$n_enderecos,
+         " linha(s) do cnefe com code_address repetido na UF ", codigo_uf)
+  }
+
 
   # tentativa 1 - codigo publicado de 2022 ----------------------------------------
   cnefe1_ja_com_setor <- cnefe |>

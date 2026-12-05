@@ -36,10 +36,14 @@ parquet size for ~0.1 m of false precision.
 The CNEFE field GPS has a minimum error of ~5.8 m. A dispersion reported without it understates
 uncertainty for single-point and tightly-clustered groups.
 
-**INV-6 — The trimming percentile is 0.95 and is applied in two stages.**
-`coord_media_duas_etapas()` averages the points within the 95th distance percentile of the raw
-centroid; `desvio_duas_etapas()` re-centroids on that trimmed set before measuring the radius.
-Collapsing the two stages into one changes every published coordinate.
+**INV-6 — The trimming percentile is 0.95, applied in two stages, and only to groups with more
+than 20 points.**
+`resumo_espacial_vetorizado()` averages the points within the 95th distance percentile of the raw
+centroid, then re-centroids on that trimmed set before measuring the radius. Groups with
+`n <= n_minimo_aparo` (20) are not trimmed: the type-7 quantile sits below the maximum for every
+n except 21, 41, …, so trimming small groups always discarded the farthest point and collapsed
+2-point groups onto one address (decision 2026-12-05). Collapsing the two stages into one, or
+changing the threshold, changes published coordinates and `desvio_metros`.
 
 **INV-7 — `cod_setor` is `NA` when a group spans more than one census tract.**
 `agregar_setor()` returns `NA_real_` on ties by design — an aggregated address that straddles

@@ -310,3 +310,12 @@ qualquer novo leitor de `ler_cnefe()` que precise de inteiros tem de fazer o mes
   `renv::install("git::https://gitlab.ipea.gov.br/data/ipeadatalake.git")`.
 
 - Pipeline v0.6.0 concluído em 2026-12-04 09:21 após 5 tentativas (code_muni string → cast; ST_Distance_Sphere só aceita POINT; roaring no duckdb 2.0.1). `data/**/v0.6.0/` escritos e lidos de volta — ver session log 2026-12-03_auto.md.
+
+[LEARN:domain] INV-6 trimming is applied only to groups with more than `n_minimo_aparo = 20` points
+(decision 2026-12-05, `resumo_espacial_vetorizado()`). The type-7 quantile at 0.95 sits below the
+maximum distance for every n except 21, 41, …, so trimming small groups always discarded the
+farthest point; 2-point groups collapsed onto one of the two addresses with `desvio_metros` 6 m in
+99.5 % of RJ caso-1 pairs (568 965 groups). Below 20 points "discard the 5 % farthest" has no
+meaning (one point is 5 % of 20). This changes `lon`/`lat`/`desvio_metros` for roughly half of all
+multi-point rows relative to v0.5.0/v0.6.0-as-run; do not re-propose trimming small groups, and do
+not change the threshold without an explicit decision.

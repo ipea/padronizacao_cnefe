@@ -53,7 +53,7 @@ Defined in `_targets.R`, code in `R/`. Every target uses `format = "file"` and i
 | Target | Function (file) | Branching | Writes |
 |---|---|---|---|
 | `versao_dados` | literal (`"v0.6.0"`) | — | — |
-| `codigo_uf` | `enderecobr::codigos_estados` | — | — |
+| `codigo_uf` | literal: the 27 UF codes in size-descending order (SP first) — see the comment in `_targets.R` | — | — |
 | `census_tracts_2022` | `download_census_tracts()` (`R/download_census_tracts.R`) | — | `data/census_tracts_2022.parquet` |
 | `historico_setores` | `download_historico_setores()` (`R/download_historico_setores.R`) | — | `data_raw/Historico_formacao_Setores_Censitarios_2010_2022.xlsx` (gitignored) + `data_raw/crosswalk_setores_2010_2022.parquet` (committed) |
 | `identificacao_setor` | `identificar_setores()` (`R/identificacao_setor.R`) — 4 passos: código publicado → preliminar 2022 com contenção → `within` na UF → mais próximo no município | `map(codigo_uf)` | `data/relacao_endereco_setor/` |
@@ -62,7 +62,7 @@ Defined in `_targets.R`, code in `R/`. Every target uses `format = "file"` and i
 | `uniao_agregados` | `unir_cnefe_agregado()` (`R/uniao_agregados.R`) | — | `data/cnefe_final_agregado_geocodebr/` |
 | `upload` | `upload_arquivos()` (`R/upload.R`) | — | GitHub release — **currently commented out** |
 
-**Current state:** all 27 UFs run (`codigo_uf` is the full `enderecobr::codigos_estados`);
+**Current state:** all 27 UFs run (`codigo_uf` is a literal vector, largest UFs first so SP does not end the run alone);
 `ncores <- floor(.40 * parallelly::freeCores()[1])` (`_targets.R:9`). `upload` is commented out.
 The pipeline must be launched with R 4.6.1 from the repo root — see MEMORY.md.
 
@@ -173,17 +173,20 @@ invalidates `agregacao`.
 | Constant | Value | Where | Rationale |
 |---|---|---|---|
 | Coordinate-quality filter | keep `nv_geo_coord <= 4`, or levels 5–6 when `area_km2 <= 0.1` | `agregacao.R:67` | levels 5 (locality) and 6 (tract) are only precise enough in tracts ≤ 0.1 km² (≈ one h3 res-9 cell) |
-| Trimming percentile | `0.95` | `agregacao.R:117–119` | discard the 5 % of points farthest from the centroid |
+| Trimming percentile | `0.95` | `resumo_espacial_vetorizado()` (`agregacao.R`) | discard the 5 % of points farthest from the centroid — only in groups with more than `n_minimo_aparo` points |
+| Minimum group size for trimming | `n_minimo_aparo = 20` | `resumo_espacial_vetorizado()` (`agregacao.R`) | type-7 quantile at 0.95 is below the maximum for every n ≠ 21, 41, …, so small groups always lost their farthest point; n = 2 collapsed onto one address (99.5 % of RJ pairs had desvio 6 m). One point is 5 % of 20. Adopted 2026-12-05 |
 | GPS floor | `+6` m | `agregacao.R:130` | minimum CNEFE field-GPS error ([IBGE](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102063.pdf)) |
 | Coordinate precision | 6 dp | `agregacao.R:144–145` | ≈ 0.1 m |
 | CRS | EPSG:4674 (SIRGAS 2000) | throughout | |
 | Distance formula | haversine, R = 6 378 137 m | `distancia_haversine()` (`agregacao.R`) | spherical, +0.3 % vs WGS84 geodesic (≤ 3.3 m); adopted 2026-12-04 for speed (−23 % on RJ) — see `quality_reports/issues/2026-12-04_optimisation-tier1/` |
 | Tract on ties | `NA_real_` | `agregar_setor()` | a group spanning several tracts has no single tract |
 
-**Two-stage coordinate logic.** `coord_media_duas_etapas()` returns the mean of the coordinates
-within the 95th distance percentile of the raw centroid. `desvio_duas_etapas()` re-centroids on
-that trimmed set and returns the maximum distance to it — the radius covering the retained points.
-`R/agregacao.R` also carries unused variants (`mean_coord_2step_numero()`,
+**Two-stage coordinate logic.** `resumo_espacial_vetorizado()` (called by `agregar_grupos()`)
+returns, per group, the mean of the coordinates within the 95th distance percentile of the raw
+centroid, re-centroids on that trimmed set and returns the maximum distance to it — the radius
+covering the retained points. Groups with `n <= n_minimo_aparo` (20) skip the trim. The legacy
+per-group `coord_media_duas_etapas()` / `desvio_duas_etapas()` are kept as documentation of the
+same rule (without the minimum-n guard). `R/agregacao.R` also carries unused variants (`mean_coord_2step_numero()`,
 `distance_percentile_2step_numero()`, `get_aprox_coord()`) that interpolate linearly on `numero`;
 they are not wired into `agregar_cnefe()`.
 

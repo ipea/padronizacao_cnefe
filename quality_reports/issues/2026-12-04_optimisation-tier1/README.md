@@ -280,3 +280,29 @@ change nothing, and the old path reproduces the reference md5 exactly. Determini
 Likely a page-layout detail of duckdb's streaming parquet writer; harmless for readers, but it
 means **md5 can no longer be used to compare national files across the two code paths** — use
 `check_content.R`.
+
+## Decision 2026-12-05 — no trimming in groups of ≤ 20 points (`n_minimo_aparo`)
+
+Raised by the `/ship` review of `dev_optimization`. The type-7 quantile at 0.95 is strictly below
+the maximum distance whenever `(n − 1) × 0.95` is not an integer — every n except 21, 41, … — so
+`dist <= limite` always dropped the farthest point of small groups, outlier or not. For n = 2 the
+two distances to the arithmetic centroid differ by fractions of a millimetre whenever lat and lon
+both differ (the metre length of a degree of longitude changes with latitude), so the group
+collapsed onto one of the two addresses with `desvio_metros = 0 + 6`. On RJ caso 1 (v0.6.0 as run):
+
+| n_casos | groups | desvio = 6 m | share |
+|---|---|---|---|
+| 2 | 568 965 | 565 848 | 99.5 % |
+| 3 | 253 822 | 74 242 | 29.2 % |
+| 4 | 128 439 | 27 090 | 21.1 % |
+| 5–8 | 151 472 | 32 828 | 18–27 % |
+
+Pre-existing: the legacy `coord_media_duas_etapas()` has the same rule and v0.5.0 shows the same
+median. User decision: **trim only when n > 20** (one point is 5 % of 20). Implemented as the
+`n_minimo_aparo = 20L` argument of `resumo_espacial_vetorizado()`: `limite = Inf` for groups at or
+below the threshold, quantile cutoff above it; the second stage is unchanged. Synthetic check: n =
+1, 2, 3, 20 keep every point (centroid and radius equal the untrimmed values), n = 21 and 25 are
+trimmed. `tar_validate()` clean. Documented in CLAUDE.md (two constants rows), INV-6, MEMORY.
+Effect on outputs: every multi-point group with n ≤ 20 whose farthest point was unique changes
+`lon`/`lat` and gains `desvio_metros` — roughly half of all multi-point rows; `agregacao` (27
+branches) and `uniao_agregados` are outdated. Not run.
