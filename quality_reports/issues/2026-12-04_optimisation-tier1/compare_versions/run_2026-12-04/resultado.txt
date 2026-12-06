@@ -1,0 +1,201 @@
+duckdb is storing downloaded extensions and secrets under ~/.duckdb:
+ℹ C:\Users\r1701707/.duckdb
+This persists across sessions and is shared with the DuckDB CLI and other clients.
+ℹ Run duckdb(shared_home = FALSE) to use a temporary directory instead.
+ℹ See ?duckdb_storage for details and alternatives.
+[1] 0
+ℹ municipio
+ℹ municipio_cep
+ℹ municipio_cep_localidade
+ℹ municipio_localidade
+ℹ municipio_logradouro
+ℹ municipio_logradouro_cep
+ℹ municipio_logradouro_cep_localidade
+ℹ municipio_logradouro_localidade
+ℹ municipio_logradouro_numero
+ℹ municipio_logradouro_numero_cep
+ℹ municipio_logradouro_numero_cep_localidade
+ℹ municipio_logradouro_numero_localidade
+
+== BR por caso ==
+                                          caso n_linhas_v0.5.0 n_linhas_v0.6.0
+                                        <char>           <num>           <num>
+ 1: municipio_logradouro_numero_cep_localidade        50225509        50454983
+ 2:     municipio_logradouro_numero_localidade        50045035        50274178
+ 3:            municipio_logradouro_numero_cep        49706450        49933189
+ 4:                municipio_logradouro_numero        48865689        49091638
+ 5:        municipio_logradouro_cep_localidade         3993584         4007792
+ 6:            municipio_logradouro_localidade         3716920         3728780
+ 7:                   municipio_logradouro_cep         3030776         3040457
+ 8:                       municipio_logradouro         2618772         2625666
+ 9:                   municipio_cep_localidade         1722368         1728104
+10:                              municipio_cep          928905          931902
+11:                       municipio_localidade          517547          518913
+12:                                  municipio            5570            5570
+    delta_linhas_pct desvio_media_v0.5.0 desvio_media_v0.6.0 mediana_050
+               <num>               <num>               <num>       <num>
+ 1:             0.46                 8.1                 8.2        6.00
+ 2:             0.46                 8.4                 8.5        6.00
+ 3:             0.46                14.4                14.6        6.00
+ 4:             0.46                34.6                34.9        6.00
+ 5:             0.36               314.1               317.8       66.40
+ 6:             0.32               338.6               342.8       72.40
+ 7:             0.32               593.9               602.9       86.10
+ 8:             0.26               795.5               807.3       98.90
+ 9:             0.33               625.5               630.0      112.00
+10:             0.32               606.5               621.1      112.10
+11:             0.26              1739.2              1753.3      515.70
+12:             0.00             18974.5             19072.7    12967.95
+    mediana_060 p95_050 p95_060 gt6_050 gt6_060 setorNA_050 setorNA_060
+          <num>   <num>   <num>   <num>   <num>       <num>       <num>
+ 1:        6.00     7.2     7.2   0.059   0.059      0.0098      0.0103
+ 2:        6.00     7.3     7.3   0.060   0.060      0.0116      0.0121
+ 3:        6.00     7.5     7.5   0.062   0.062      0.0159      0.0165
+ 4:        6.00     7.9     7.9   0.066   0.066      0.0240      0.0245
+ 5:       66.70  1343.9  1357.1   0.752   0.752      0.1760      0.1796
+ 6:       72.70  1447.0  1461.7   0.760   0.761      0.1926      0.1959
+ 7:       86.50  2317.5  2339.2   0.813   0.813      0.2543      0.2575
+ 8:       99.40  3238.7  3274.7   0.826   0.826      0.2861      0.2886
+ 9:      112.40  2523.0  2538.1   0.883   0.883      0.3118      0.3155
+10:      112.60  1253.6  1263.5   0.957   0.957      0.4599      0.4619
+11:      518.10  6680.2  6757.4   0.828   0.828      0.3283      0.3320
+12:    13041.85 49971.2 50213.4   1.000   1.000      0.9998      1.0000
+
+== BR pareamento por caso ==
+    estado so_v050 so_v060   comuns n_casos_mudou desvio_mudou desvio_subiu_50m
+    <char>   <num>   <num>    <num>         <num>        <num>            <num>
+ 1:     BR     310  229784 50225199           642       661675              617
+ 2:     BR     309  229452 50044726           729       692136              673
+ 3:     BR     290  227029 49706160          1353       754369             4855
+ 4:     BR     288  226237 48865401          1719       909033            17324
+ 5:     BR      91   14299  3993493          3412      2269225             7716
+ 6:     BR      80   11940  3716840          3563      2161688             8007
+ 7:     BR      58    9739  3030718          3986      1907813            18294
+ 8:     BR      40    6934  2618732          3839      1707638            23241
+ 9:     BR      28    5764  1722340          2466      1203362            10118
+10:     BR       1    2998   928904          2387       695793             7464
+11:     BR      20    1386   517527          1117       387587             9254
+12:     BR       0       0     5570           372         5561             1887
+    desvio_caiu_50m mediana_delta_desvio
+              <num>                <num>
+ 1:              51           0.00000000
+ 2:              52           0.00000000
+ 3:              88           0.00000000
+ 4:             204           0.00000000
+ 5:             622           0.09999847
+ 6:             682           0.09999847
+ 7:             807           0.10000038
+ 8:             943           0.10000229
+ 9:             511           0.19999695
+10:             274           0.19999695
+11:             447           0.69999695
+12:              78          30.25000000
+                                          caso
+                                        <char>
+ 1: municipio_logradouro_numero_cep_localidade
+ 2:     municipio_logradouro_numero_localidade
+ 3:            municipio_logradouro_numero_cep
+ 4:                municipio_logradouro_numero
+ 5:        municipio_logradouro_cep_localidade
+ 6:            municipio_logradouro_localidade
+ 7:                   municipio_logradouro_cep
+ 8:                       municipio_logradouro
+ 9:                   municipio_cep_localidade
+10:                              municipio_cep
+11:                       municipio_localidade
+12:                                  municipio
+
+== caso 1 por estado ==
+    estado    n_050    n_060 delta_linhas_pct media_050 media_060 mediana_050
+    <char>    <num>    <num>            <num>     <num>     <num>       <num>
+ 1:     SP 12354521 12354508             0.00       6.8       6.8           6
+ 2:     MG  6247727  6247717             0.00       7.4       7.4           6
+ 3:     BA  4019972  4019944             0.00       8.7       8.7           6
+ 4:     RS  3261676  3261654             0.00       6.7       6.7           6
+ 5:     PR  2993022  2993030             0.00       6.9       6.9           6
+ 6:     RJ  2657189  2657168             0.00       8.5       8.5           6
+ 7:     CE  2571471  2571468             0.00       8.3       8.3           6
+ 8:     PE  2259255  2259261             0.00       7.6       7.6           6
+ 9:     SC  1653452  1653476             0.00       6.7       6.7           6
+10:     PA  1519882  1519875             0.00      12.0      12.1           6
+11:     MA  1252712  1252696             0.00       9.3       9.3           6
+12:     PB  1107021  1107021             0.00       6.8       6.8           6
+13:     RN  1067656  1067656             0.00       8.5       8.5           6
+14:     MS   839378   839378             0.00      10.2      10.2           6
+15:     MT   821507   821502             0.00      12.2      12.2           6
+16:     GO   816757   816743             0.00      16.0      16.1           6
+17:     AL   801885   801874             0.00       9.5       9.6           6
+18:     PI   757012   757010             0.00       7.2       7.2           6
+19:     ES   753650   753650             0.00       8.5       8.5           6
+20:     AM   698927   698924             0.00      19.0      19.0           6
+21:     SE   685144   685144             0.00       6.4       6.4           6
+22:     RO   256670   486291            89.46      24.0      25.6           6
+23:     TO   327475   327471             0.00       9.0       9.0           6
+24:     AC   203961   203952             0.00       7.8       7.8           6
+25:     AP   162042   162042             0.00       7.4       7.4           6
+26:     RR   117487   117470            -0.01       9.6       9.6           6
+27:     DF    18058    18058             0.00      22.7      22.8           6
+    estado    n_050    n_060 delta_linhas_pct media_050 media_060 mediana_050
+    <char>    <num>    <num>            <num>     <num>     <num>       <num>
+    mediana_060 gt6_050 gt6_060 so_v050 so_v060 desvio_mudou
+          <num>   <num>   <num>   <num>   <num>        <num>
+ 1:           6   0.054   0.054      16       3       104700
+ 2:           6   0.055   0.056      12       2        54857
+ 3:           6   0.061   0.061      49      21        79551
+ 4:           6   0.039   0.040      28       6        20678
+ 5:           6   0.051   0.051       9      17        24179
+ 6:           6   0.169   0.169      26       5        90677
+ 7:           6   0.046   0.047       3       0        38667
+ 8:           6   0.070   0.071       1       7        39424
+ 9:           6   0.058   0.059       3      27        16021
+10:           6   0.065   0.065       8       1        34271
+11:           6   0.043   0.043      85      69        24500
+12:           6   0.028   0.028       0       0         8540
+13:           6   0.042   0.042       0       0        15894
+14:           6   0.032   0.033       0       0         6064
+15:           6   0.052   0.052       5       0        15594
+16:           6   0.060   0.060      14       0        16749
+17:           6   0.044   0.044      11       0        14891
+18:           6   0.017   0.018       3       1         5172
+19:           6   0.129   0.129       0       0        19477
+20:           6   0.083   0.083       6       3        14639
+21:           6   0.024   0.024       0       0         3448
+22:           6   0.043   0.044       1  229622         5303
+23:           6   0.034   0.034       4       0         2643
+24:           6   0.020   0.020       9       0         1171
+25:           6   0.070   0.071       0       0         2350
+26:           6   0.044   0.044      17       0         1350
+27:           6   0.101   0.101       0       0          865
+    mediana_060 gt6_050 gt6_060 so_v050 so_v060 desvio_mudou
+          <num>   <num>   <num>   <num>   <num>        <num>
+    mediana_delta_desvio
+                   <num>
+ 1:                    0
+ 2:                    0
+ 3:                    0
+ 4:                    0
+ 5:                    0
+ 6:                    0
+ 7:                    0
+ 8:                    0
+ 9:                    0
+10:                    0
+11:                    0
+12:                    0
+13:                    0
+14:                    0
+15:                    0
+16:                    0
+17:                    0
+18:                    0
+19:                    0
+20:                    0
+21:                    0
+22:                    0
+23:                    0
+24:                    0
+25:                    0
+26:                    0
+27:                    0
+    mediana_delta_desvio
+                   <num>

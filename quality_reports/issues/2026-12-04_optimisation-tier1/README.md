@@ -338,3 +338,51 @@ dispersion: pairs of the same address hundreds of metres apart were being publis
 6 m point. 78 rows with n ≤ 20 have a *smaller* radius than before (the old trimmed re-centroid
 could sit farther from its retained points than the full-group centroid does); none with n > 20.
 Caso-1 AC file size 2.68 → 2.72 MB (more distinct values).
+
+## Full run on `main` after PR #29 (2026-12-05, commit `e941cc9`, user-approved)
+
+Launched 21:30 from the repo root with R 4.6.1; log `full_run/tar_make_main_2026-12-05.log`,
+read-back script `full_run/readback_main.R`. Outdated at launch: `historico_setores`,
+`identificacao_setor` (27), `agregacao` (27), `uniao_agregados`; `padronizacao` was current and
+skipped, so this wall-clock is **not** comparable with the 1 h 44 min of the 2026-12-04 run.
+
+**Result: 56 completed, 30 skipped, 0 errors, wall-clock 1 h 8 min 40 s.** `historico_setores`
+1 m 13 s; `identificacao_setor` Σ 19 m 24 s; `agregacao` Σ 3 h 37 m (branches in parallel);
+`uniao_agregados` 12 m 00 s (was 25 m 46 s on 2026-12-04 — item 7, −53 % in the real run vs −28 %
+in the sandbox, since the real run also benefits from the hot cache of the just-written parquets).
+The 12 warnings are the "built under R 4.6.2" package notices.
+
+### Read-back (`verification-protocol.md`), caso 1, `estado=AC` + national file
+
+- `tar_meta(fields = error)`: 0 targets with error. 27 `part-0.parquet` under caso 1.
+- Schema = `schema_cnefe`: `desvio_metros` **int32** (per-UF and national file), `lon`/`lat` float,
+  `cod_setor` int64, `cep` string. 203 952 rows (same as the 2026-12-04 run and the sandbox).
+- `desvio_metros` min 6 (INV-5); `lon`/`lat` pass `float32(round(x, 6)) == x` (INV-4).
+- INV-7: `cod_setor` is NA for 0 rows with `n_setor == 1` and non-NA for 0 rows with `n_setor > 1`.
+- INV-6 visible: among multi-point groups with `n_casos <= 20`, only 16 % have `desvio_metros == 6`
+  (under the old trim nearly every 2-point group collapsed to 6).
+- National caso 1: 50 454 983 rows.
+
+### v0.5.0 vs v0.6.0, re-run on the final outputs (`compare_versions/`, previous outputs in `run_2026-12-04/`)
+
+Row counts unchanged from the 2026-12-04 comparison (+0.46 % casos 1–4, all RO). What INV-6 + int32
+change is the dispersion:
+
+| caso | mean desvio v0.5.0 → v0.6.0 | p95 | share > 6 m | desvio changed (> 0.05 m) | rose > 50 m | fell > 50 m |
+|---|---|---|---|---|---|---|
+| 1 | 8.1 → 16.1 | 7.2 → 19 | 5.9 % → 19.1 % | 9.6 M / 50.2 M (19 %) | 969 032 (1.9 %) | 11 760 |
+| 4 | 34.6 → 91.7 | 7.9 → 27 | 6.6 % → 20.3 % | 9.9 M / 48.9 M | 1 505 406 | 78 372 |
+| 8 | 795 → 984 | 3 239 → 4 230 | 82.6 % → 88.4 % | 2.3 M / 2.6 M | 401 453 | 54 638 |
+| 12 | 18 975 → 19 073 | 49 971 → 50 214 | 100 % | 5 553 / 5 570 | 1 902 | 77 |
+
+Median `desvio_metros` stays 6 in casos 1–4; median delta on common rows is 0 (casos 1–4) to
+1.1–1.5 m (casos 5–10, the ceiling), 3.5 m (caso 11), 30.8 m (caso 12). Caso 1 by UF: mean
+SP 6.8 → 9.3, RJ 8.5 → 14.3, AC 7.8 → 18.8, RO 24.0 → 61.6.
+
+**Reading.** The 2026-12-04 comparison (haversine only) changed `desvio` on 1.3 % of caso-1 rows;
+now 19 % change, and 1.9 % rise by more than 50 m. This is the intended effect of INV-6: groups of
+2–20 points keep their farthest point, so a group with one mis-located point now reports the radius
+that covers it instead of silently dropping it. The 11 760 caso-1 rows that *fell* > 50 m are groups
+whose trimmed centroid moved: with the farthest point kept, the centroid shifts toward it and the
+re-measured radius shrinks. Not a bug; it is what the rule says. Whether 1.9 % of caso-1 addresses
+with `desvio > 50 m` is acceptable for `{geocodebr}` is a product decision — flagged, not decided here.

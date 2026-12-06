@@ -1,0 +1,60 @@
+start 2026-12-05T21:30:16-03:00
+- The project is out-of-sync -- use `renv::status()` for details.
+- The project is out-of-sync -- use `renv::status()` for details.
++ historico_setores dispatched
+ℹ Lendo o xlsx e gravando o crosswalk em parquet
+✔ Lendo o xlsx e gravando o crosswalk em parquet [25.6s]
+
+✔ historico_setores completed [1m 13s, 8.47 MB]
++ padronizacao declared [27 branches]
++ identificacao_setor declared [27 branches]
++ agregacao declared [27 branches]
+✔ identificacao_setor completed [19m 23.7s, 2.11 GB]
+✔ agregacao completed [3h 36m 56.4s, 2.62 GB]
++ uniao_agregados dispatched
+duckdb is storing downloaded extensions and secrets under ~/.duckdb:
+ℹ C:\Users\r1701707/.duckdb
+This persists across sessions and is shared with the DuckDB CLI and other clients.
+ℹ Run duckdb(shared_home = FALSE) to use a temporary directory instead.
+ℹ See ?duckdb_storage for details and alternatives.
+ℹ Agregando caso municipio_logradouro_numero_cep_localidade
+✔ Agregando caso municipio_logradouro_numero_cep_localidade [3m 4s]
+
+ℹ Agregando caso municipio_logradouro_numero_cep
+✔ Agregando caso municipio_logradouro_numero_cep [2m 27.7s]
+
+ℹ Agregando caso municipio_logradouro_numero_localidade
+✔ Agregando caso municipio_logradouro_numero_localidade [2m 46.7s]
+
+ℹ Agregando caso municipio_logradouro_numero
+✔ Agregando caso municipio_logradouro_numero [2m 12.4s]
+
+ℹ Agregando caso municipio_logradouro_cep_localidade
+✔ Agregando caso municipio_logradouro_cep_localidade [21.6s]
+
+ℹ Agregando caso municipio_logradouro_cep
+✔ Agregando caso municipio_logradouro_cep [16.8s]
+
+ℹ Agregando caso municipio_logradouro_localidade
+✔ Agregando caso municipio_logradouro_localidade [20.1s]
+
+ℹ Agregando caso municipio_logradouro
+✔ Agregando caso municipio_logradouro [13.6s]
+
+ℹ Agregando caso municipio_cep_localidade
+✔ Agregando caso municipio_cep_localidade [7.1s]
+
+ℹ Agregando caso municipio_cep
+✔ Agregando caso municipio_cep [3.8s]
+
+ℹ Agregando caso municipio_localidade
+✔ Agregando caso municipio_localidade [5.2s]
+
+ℹ Agregando caso municipio
+✔ Agregando caso municipio [478ms]
+
+✔ uniao_agregados completed [11m 59.7s, 2.12 GB]
+✔ ended pipeline [1h 8m 40.1s, 56 completed, 30 skipped]
+There were 12 warnings (use warnings() to see them)
+elapsed: 69.3 mins 
+end 2026-12-05T22:39:53-03:00 exit=0

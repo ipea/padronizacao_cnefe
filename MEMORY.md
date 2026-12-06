@@ -326,3 +326,5 @@ distance))` + `6L`, in `resumo_espacial_vetorizado()` and `agregar_cnefe()`; `sc
 real one (INV-5/INV-6 "radius covering the retained points"). Storage gain is small (−1.3 % of a
 caso-1 file on RJ; float32 and int32 are both 4 bytes, only compression improves); the point is
 coherence with the 6 m GPS floor and an integer type for `{geocodebr}`. Do not re-propose decimals.
+
+[LEARN:pipeline] Full `tar_make()` on `main` after PR #29 (2026-12-05, e941cc9): 1 h 8 min 40 s with `padronizacao` current (56 completed / 30 skipped / 0 errors); `uniao_agregados` 12 min (item 7). Read-back of caso 1 AC OK (int32, min 6, 6 dp, INV-7). vs v0.5.0: rows unchanged from the 12-04 comparison, but INV-6 lifts caso-1 mean desvio 8.1 → 16.1 m, share > 6 m 5.9 % → 19.1 %, 1.9 % of rows rise > 50 m. `compare_versions/compare_v050_v060.R` writes only the CSVs — `resultado.txt` is a stdout redirect, re-capture it on every re-run (`Rscript ... > resultado.txt`).
