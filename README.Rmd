@@ -129,11 +129,21 @@ webshot::webshot(tmp_widget, file = tmp_image)
 
 ## Licença e citação
 
-O código deste repositório **e** os dados processados publicados nos seus
-*releases* (as tabelas parquet consumidas pelo `{geocodebr}`) estão disponíveis
-sob a [licença MIT](LICENSE.md), que permite o uso comercial. Os dados são
-derivados do CNEFE 2022, produzido pelo IBGE, que deve ser creditado como fonte
-original. Ao utilizar os dados, cite o pacote `{geocodebr}` conforme indicado na
+O código e os dados têm licenças diferentes. Todas permitem o uso comercial.
+
+| Material | Licença | Crédito |
+|---|---|---|
+| Código deste repositório | [MIT](LICENSE.md) | Ipea |
+| Dados derivados apenas de fontes do IBGE (CNEFE 2022 e setores censitários) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.pt-br) | IBGE e Ipea |
+| Dados derivados da BDGD, da ANEEL, isolada ou combinada com o CNEFE (tabelas híbridas) | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | ANEEL e Ipea, e também IBGE nas tabelas híbridas |
+
+A BDGD (Base de Dados Geográfica da Distribuidora) é publicada pela ANEEL sob a
+ODbL, que exige a mesma licença, ou uma compatível, para os bancos de dados
+derivados que forem divulgados. Os dados dos *releases* até a v0.5.0 continuam
+sob a licença MIT. Os detalhes e os textos de crédito estão em
+[LICENSE.md](LICENSE.md).
+
+Ao utilizar os dados, cite também o pacote `{geocodebr}` conforme indicado na
 sua [documentação](https://github.com/ipeaGIT/geocodebr/).
 
 ## Ambiente de trabalho
